@@ -17,12 +17,13 @@ import (
 
 type CreateMinigameServerWorker struct {
 	river.WorkerDefaults[job.CreateMinigameServer]
-	logger         *slog.Logger
-	serverRepo     server.Repository
-	logTailTimeout time.Duration
-	podPollTimeout time.Duration
-	clusterSet     kube.ClusterSet
-	namespace      string
+	logger              *slog.Logger
+	serverRepo          server.Repository
+	logTailTimeout      time.Duration
+	podPollTimeout      time.Duration
+	clusterSet          kube.ClusterSet
+	namespace           string
+	imagePullSecretName string
 }
 
 func NewCreateMinigameServerWorker(
@@ -32,14 +33,16 @@ func NewCreateMinigameServerWorker(
 	podPollTimeout time.Duration,
 	clusterSet kube.ClusterSet,
 	namespace string,
+	imagePullSecretName string,
 ) *CreateMinigameServerWorker {
 	return &CreateMinigameServerWorker{
-		logger:         logger,
-		serverRepo:     serverRepo,
-		logTailTimeout: logTailTimeout,
-		podPollTimeout: podPollTimeout,
-		clusterSet:     clusterSet,
-		namespace:      namespace,
+		logger:              logger,
+		serverRepo:          serverRepo,
+		logTailTimeout:      logTailTimeout,
+		podPollTimeout:      podPollTimeout,
+		clusterSet:          clusterSet,
+		namespace:           namespace,
+		imagePullSecretName: imagePullSecretName,
 	}
 }
 
@@ -64,7 +67,7 @@ func (w CreateMinigameServerWorker) Work(ctx context.Context, riverJob *river.Jo
 		return fmt.Errorf("cluster %s not found in cluster set", serv.Cluster.Name)
 	}
 
-	kubeSvc := kube.NewClient(clientset, w.namespace)
+	kubeSvc := kube.NewClient(clientset, w.namespace, w.imagePullSecretName)
 
 	if err := kubeSvc.CreateJob(ctx, serv.ID, serv.ImageURL, labels); err != nil {
 		return fmt.Errorf("create job: %w", err)

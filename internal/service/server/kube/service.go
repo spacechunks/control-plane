@@ -32,8 +32,17 @@ type Service interface {
 var _ Service = (*Client)(nil)
 
 type Client struct {
-	clientset *kubernetes.Clientset
-	namespace string
+	clientset           *kubernetes.Clientset
+	namespace           string
+	imagePullSecretName string
+}
+
+func NewClient(c *kubernetes.Clientset, namespace string, imagePullSecretName string) *Client {
+	return &Client{
+		clientset:           c,
+		namespace:           namespace,
+		imagePullSecretName: imagePullSecretName,
+	}
 }
 
 func (c Client) CreateNodePortService(
@@ -76,13 +85,6 @@ func (c Client) CreateNodePortService(
 	}
 
 	return ret, nil
-}
-
-func NewClient(c *kubernetes.Clientset, namespace string) *Client {
-	return &Client{
-		clientset: c,
-		namespace: namespace,
-	}
 }
 
 func (c Client) TailLogs(ctx context.Context, podName string, containerName string) (io.ReadCloser, error) {
@@ -140,6 +142,11 @@ func (c Client) CreateJob(
 					Name:   name,
 				},
 				Spec: corev1.PodSpec{
+					ImagePullSecrets: []corev1.LocalObjectReference{
+						{
+							Name: c.imagePullSecretName,
+						},
+					},
 					Containers: []corev1.Container{
 						{
 							Name:  "mc",

@@ -13,10 +13,11 @@ import (
 
 type DeleteMinigameServerWorker struct {
 	river.WorkerDefaults[job.DeleteMinigameServer]
-	logger     *slog.Logger
-	serverRepo server.Repository
-	clusterSet kube.ClusterSet
-	namespace  string
+	logger              *slog.Logger
+	serverRepo          server.Repository
+	clusterSet          kube.ClusterSet
+	namespace           string
+	imagePullSecretName string
 }
 
 func NewDeleteMinigameServerWorker(
@@ -24,12 +25,14 @@ func NewDeleteMinigameServerWorker(
 	serverRepo server.Repository,
 	clusterSet kube.ClusterSet,
 	namespace string,
+	imagePullSecretName string,
 ) *DeleteMinigameServerWorker {
 	return &DeleteMinigameServerWorker{
-		logger:     logger,
-		serverRepo: serverRepo,
-		clusterSet: clusterSet,
-		namespace:  namespace,
+		logger:              logger,
+		serverRepo:          serverRepo,
+		clusterSet:          clusterSet,
+		namespace:           namespace,
+		imagePullSecretName: imagePullSecretName,
 	}
 }
 
@@ -52,7 +55,7 @@ func (w DeleteMinigameServerWorker) Work(ctx context.Context, riverJob *river.Jo
 		return fmt.Errorf("cluster %s not found in cluster set", serv.Cluster.Name)
 	}
 
-	kubeSvc := kube.NewClient(clientset, w.namespace)
+	kubeSvc := kube.NewClient(clientset, w.namespace, w.imagePullSecretName)
 
 	if err := kubeSvc.DeleteJob(ctx, labels); err != nil {
 		return fmt.Errorf("delete job: %w", err)
