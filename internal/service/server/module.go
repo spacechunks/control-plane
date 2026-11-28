@@ -13,6 +13,7 @@ import (
 	endpointv1alpha1 "github.com/spacechunks/control-plane/internal/service/server/endpoint/v1alpha1"
 	"github.com/spacechunks/control-plane/internal/service/server/kube"
 	"github.com/spacechunks/control-plane/internal/service/server/postgres"
+	"github.com/spacechunks/control-plane/internal/service/server/postgres/migrations"
 	"github.com/spacechunks/control-plane/internal/service/server/server"
 	"github.com/spacechunks/control-plane/internal/service/server/worker"
 )
@@ -78,6 +79,10 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 	q, err = queue.NewRiverClient(logger.With("component", "server-river"), cfg.QueueConfig, pool, qs, workers)
 	if err != nil {
 		return fmt.Errorf("queue client: %w", err)
+	}
+
+	if err := migrations.Migrate(cfg.DBURL); err != nil {
+		return fmt.Errorf("migrate: %w", err)
 	}
 
 	if err := q.Migrate(ctx); err != nil {
