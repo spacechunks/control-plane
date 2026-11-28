@@ -13,6 +13,12 @@ import (
 	"github.com/riverqueue/river/rivertype"
 )
 
+type JobInsertConfig struct {
+	InsertOpts *river.InsertOpts
+	Args       river.JobArgs
+	Fn         InsertJobTXFunc
+}
+
 type InsertJobTXFunc func(
 	ctx context.Context,
 	tx pgx.Tx,

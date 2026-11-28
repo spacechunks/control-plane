@@ -48,41 +48,40 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 				MaxWorkers: cfg.MaxServerWorkers,
 			},
 		}
-	)
+		workers = river.NewWorkers()
 
-	workers := river.NewWorkers()
+		createMinigame = worker.NewCreateMinigameServerWorker(
+			logger.With("component", "create-minigame-server-worker"),
+			pg,
+			5*time.Minute, // TODO: configurable
+			5*time.Minute, // TODO: configurable
+			cfg.Clusters,
+			cfg.Namespace,
+		)
 
-	createMinigame := worker.NewCreateMinigameServerWorker(
-		logger.With("component", "create_minigame_server_worker"),
-		pg,
-		5*time.Minute, // TODO: configurable
-		5*time.Minute, // TODO: configurable
-		cfg.Clusters,
-		cfg.Namespace,
+		deleteMinigame = worker.NewDeleteMinigameServerWorker(
+			logger.With("component", "delete-minigame-server-worker"),
+			pg,
+			cfg.Clusters,
+			cfg.Namespace,
+		)
 	)
 
 	if err := river.AddWorkerSafely(workers, createMinigame); err != nil {
 		return fmt.Errorf("add create server worker: %w", err)
 	}
 
-	q, err = queue.NewRiverClient(logger.With("component", "river-server"), cfg.QueueConfig, pool, qs, workers)
+	if err := river.AddWorkerSafely(workers, deleteMinigame); err != nil {
+		return fmt.Errorf("add delete server worker: %w", err)
+	}
+
+	q, err = queue.NewRiverClient(logger.With("component", "server-river"), cfg.QueueConfig, pool, qs, workers)
 	if err != nil {
 		return fmt.Errorf("queue client: %w", err)
 	}
 
 	if err := q.Migrate(ctx); err != nil {
 		return fmt.Errorf("migrate riverqueue: %w", err)
-	}
-
-	lis := server.NewPodDeletionListener(
-		logger.With("component", "pod-deletion-listener"),
-		pg,
-		cfg.Clusters,
-		cfg.Namespace,
-	)
-
-	if err := lis.Start(ctx); err != nil {
-		return fmt.Errorf("start pod deletion listener: %w", err)
 	}
 
 	var (
@@ -95,23 +94,25 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 			q,
 		)
 		serverHandler = endpointv1alpha1.NewHandler(serverService)
+		lis           = server.NewPodDeletionListener(
+			logger.With("component", "pod-deletion-listener"),
+			serverService,
+			cfg.Clusters,
+			cfg.Namespace,
+		)
 	)
 
 	if err := endpointv1alpha1.AddToMux(logger, serverHandler, mux); err != nil {
 		return fmt.Errorf("add handlers: %w", err)
 	}
 
-	logger.InfoContext(ctx, "migrating")
-
 	if err := q.Start(ctx); err != nil {
 		return fmt.Errorf("start queue: %w", err)
 	}
 
-	serverService.CreateMinigameServer(ctx, server.CreateMinigameServerArgs{
-		Name:   "test",
-		Labels: nil,
-		Image:  "ghcr.io/spacechunks/paper-docker:26.2-112",
-	})
+	if err := lis.Start(ctx); err != nil {
+		return fmt.Errorf("start pod deletion listener: %w", err)
+	}
 
 	return nil
 }

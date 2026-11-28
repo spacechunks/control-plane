@@ -8,9 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/riverqueue/river"
 	"github.com/spacechunks/control-plane/internal/queue"
-	"github.com/spacechunks/control-plane/internal/service/server/job"
 	"github.com/spacechunks/control-plane/internal/service/server/postgres/query"
 	"github.com/spacechunks/control-plane/internal/service/server/server"
 )
@@ -23,7 +21,7 @@ type serverRelationsRow struct {
 func (db DB) CreateServer(
 	ctx context.Context,
 	args server.CreateServerDBArgs,
-	jobFunc queue.InsertJobTXFunc,
+	jobCfg *queue.JobInsertConfig,
 ) (server.Server, error) {
 	var ret server.Server
 
@@ -55,15 +53,11 @@ func (db DB) CreateServer(
 			return fmt.Errorf("server by id: %w", err)
 		}
 
-		jobArgs := job.CreateMinigameServer{
-			ServerID: args.ID,
-		}
-
-		// TODO: at some point introduce unit-of-work or something
-		if _, err := jobFunc(ctx, tx, jobArgs, &river.InsertOpts{
-			Queue: "minigame_server_v1",
-		}); err != nil {
-			return fmt.Errorf("create job: %w", err)
+		// FIXME: unit-of-work
+		if jobCfg != nil {
+			if _, err := jobCfg.Fn(ctx, tx, jobCfg.Args, jobCfg.InsertOpts); err != nil {
+				return fmt.Errorf("insert job: %w", err)
+			}
 		}
 
 		ret, err = toDomainServer(serverRelationsRow{
@@ -106,7 +100,11 @@ func (db DB) ServerByID(ctx context.Context, id string) (server.Server, error) {
 	return ret, nil
 }
 
-func (db DB) UpdateServer(ctx context.Context, args server.UpdateServerDBArgs) (server.Server, error) {
+func (db DB) UpdateServer(
+	ctx context.Context,
+	args server.UpdateServerDBArgs,
+	jobCfg *queue.JobInsertConfig,
+) (server.Server, error) {
 	var ret server.Server
 
 	if err := db.doTX(ctx, func(tx pgx.Tx, q *query.Queries) error {
@@ -156,6 +154,13 @@ func (db DB) UpdateServer(ctx context.Context, args server.UpdateServerDBArgs) (
 		r, err := q.ServerByID(ctx, args.ID)
 		if err != nil {
 			return fmt.Errorf("server by id after update: %w", err)
+		}
+
+		// FIXME: unit-of-work
+		if jobCfg != nil {
+			if _, err := jobCfg.Fn(ctx, tx, jobCfg.Args, jobCfg.InsertOpts); err != nil {
+				return fmt.Errorf("insert job: %w", err)
+			}
 		}
 
 		ret, err = toDomainServer(serverRelationsRow{

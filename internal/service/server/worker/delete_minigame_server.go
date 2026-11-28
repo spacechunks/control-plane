@@ -1,0 +1,70 @@
+package worker
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+
+	"github.com/riverqueue/river"
+	"github.com/spacechunks/control-plane/internal/service/server/job"
+	"github.com/spacechunks/control-plane/internal/service/server/kube"
+	"github.com/spacechunks/control-plane/internal/service/server/server"
+)
+
+type DeleteMinigameServerWorker struct {
+	river.WorkerDefaults[job.DeleteMinigameServer]
+	logger     *slog.Logger
+	serverRepo server.Repository
+	clusterSet kube.ClusterSet
+	namespace  string
+}
+
+func NewDeleteMinigameServerWorker(
+	logger *slog.Logger,
+	serverRepo server.Repository,
+	clusterSet kube.ClusterSet,
+	namespace string,
+) *DeleteMinigameServerWorker {
+	return &DeleteMinigameServerWorker{
+		logger:     logger,
+		serverRepo: serverRepo,
+		clusterSet: clusterSet,
+		namespace:  namespace,
+	}
+}
+
+func (w DeleteMinigameServerWorker) Work(ctx context.Context, riverJob *river.Job[job.DeleteMinigameServer]) error {
+	serv, err := w.serverRepo.ServerByID(ctx, riverJob.Args.ServerID)
+	if err != nil {
+		return fmt.Errorf("server by id: %w", err)
+	}
+
+	w.logger.InfoContext(ctx, "deleting minigame server", "server_id", serv.ID)
+
+	var (
+		labels = map[string]string{
+			"chunks.cloud/server-id": serv.ID,
+		}
+	)
+
+	clientset, ok := w.clusterSet[serv.Cluster.Name]
+	if !ok {
+		return fmt.Errorf("cluster %s not found in cluster set", serv.Cluster.Name)
+	}
+
+	kubeSvc := kube.NewClient(clientset, w.namespace)
+
+	if err := kubeSvc.DeleteJob(ctx, labels); err != nil {
+		return fmt.Errorf("delete job: %w", err)
+	}
+
+	if err := kubeSvc.DeleteNodePortService(ctx, labels); err != nil {
+		return fmt.Errorf("delete node port: %w", err)
+	}
+
+	if _, err := w.serverRepo.DeleteServer(ctx, serv.ID); err != nil {
+		return fmt.Errorf("delete server: %w", err)
+	}
+
+	return nil
+}

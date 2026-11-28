@@ -29,8 +29,8 @@ type UpdateServerDBArgs struct {
 }
 
 type Repository interface {
-	CreateServer(ctx context.Context, args CreateServerDBArgs, jobFn queue.InsertJobTXFunc) (Server, error)
+	CreateServer(ctx context.Context, args CreateServerDBArgs, jobCfg *queue.JobInsertConfig) (Server, error)
 	ServerByID(ctx context.Context, id string) (Server, error)
-	UpdateServer(ctx context.Context, args UpdateServerDBArgs) (Server, error)
+	UpdateServer(ctx context.Context, args UpdateServerDBArgs, jobCfg *queue.JobInsertConfig) (Server, error)
 	DeleteServer(ctx context.Context, id string) (Server, error)
 }

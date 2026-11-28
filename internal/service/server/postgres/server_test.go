@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
+	"github.com/spacechunks/control-plane/internal/queue"
 	"github.com/spacechunks/control-plane/internal/service/server/server"
 	"github.com/spacechunks/control-plane/internal/service/server/test"
 	"github.com/spacechunks/control-plane/internal/service/server/test/fixture"
@@ -43,12 +44,16 @@ func TestCreateServer(t *testing.T) {
 
 	test.InsertClusters(t, fixture.Cluster())
 
-	jobFn := func(ctx context.Context, tx pgx.Tx, args river.JobArgs, opts *river.InsertOpts) (*rivertype.JobInsertResult, error) {
-		called = true
-		return nil, nil
+	jobCfg := queue.JobInsertConfig{
+		InsertOpts: nil,
+		Args:       nil,
+		Fn: func(ctx context.Context, tx pgx.Tx, args river.JobArgs, opts *river.InsertOpts) (*rivertype.JobInsertResult, error) {
+			called = true
+			return nil, nil
+		},
 	}
 
-	actual, err := pg.CreateServer(ctx, args, jobFn)
+	actual, err := pg.CreateServer(ctx, args, &jobCfg)
 	require.NoError(t, err)
 
 	if d := cmp.Diff(expected, actual, cmpopts.EquateComparable(netip.Addr{})); d != "" {
@@ -179,15 +184,27 @@ func TestUpdateServer(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			var (
-				ctx = context.Background()
-				pg  = runDB(t)
+				ctx    = context.Background()
+				pg     = runDB(t)
+				called = false
 			)
 
 			test.InsertClusters(t, fixture.Cluster())
 			test.InsertServers(t, fixture.Server())
 
-			actual, err := pg.UpdateServer(ctx, tt.args)
+			jobCfg := queue.JobInsertConfig{
+				InsertOpts: nil,
+				Args:       nil,
+				Fn: func(ctx context.Context, tx pgx.Tx, args river.JobArgs, opts *river.InsertOpts) (*rivertype.JobInsertResult, error) {
+					called = true
+					return nil, nil
+				},
+			}
+
+			actual, err := pg.UpdateServer(ctx, tt.args, &jobCfg)
 			require.NoError(t, err)
+
+			require.True(t, called)
 
 			if d := cmp.Diff(tt.expected, actual, cmpopts.EquateComparable(netip.Addr{})); d != "" {
 				t.Fatalf("mismatch (-want +got):\n%s", d)

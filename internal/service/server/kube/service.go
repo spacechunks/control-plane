@@ -18,8 +18,18 @@ type Service interface {
 	TailLogs(ctx context.Context, podName string, containerName string) (io.ReadCloser, error)
 	PodByLabels(ctx context.Context, l map[string]string) (*corev1.PodList, error)
 	CreateJob(ctx context.Context, name string, image string, labels map[string]string) error
-	CreateNodePortService(ctx context.Context, nodePort int32) error
+	CreateNodePortService(
+		ctx context.Context,
+		name string,
+		labels map[string]string,
+		port int32,
+		selector map[string]string,
+	) (*corev1.Service, error)
+	DeleteJob(ctx context.Context, labels map[string]string) error
+	DeleteNodePortService(ctx context.Context, labels map[string]string) error
 }
+
+var _ Service = (*Client)(nil)
 
 type Client struct {
 	clientset *kubernetes.Clientset
@@ -146,6 +156,51 @@ func (c Client) CreateJob(
 	_, err = c.clientset.BatchV1().Jobs(c.namespace).Create(ctx, spec, metav1.CreateOptions{})
 	if err != nil {
 		return fmt.Errorf("create job: %w", err)
+	}
+
+	return nil
+}
+
+func (c Client) DeleteJob(ctx context.Context, labels map[string]string) error {
+	jobs, err := c.clientset.BatchV1().Jobs(c.namespace).List(ctx, metav1.ListOptions{
+		LabelSelector: k8slabels.SelectorFromSet(labels).String(),
+	})
+	if err != nil {
+		return fmt.Errorf("list jobs: %w", err)
+	}
+
+	if len(jobs.Items) == 0 {
+		return nil
+	}
+
+	for _, j := range jobs.Items {
+		if err := c.clientset.BatchV1().Jobs(c.namespace).Delete(ctx, j.Name, metav1.DeleteOptions{
+			// make sure child pods of the job are being deleted as well
+			PropagationPolicy: new(metav1.DeletePropagationBackground),
+		}); err != nil {
+			return fmt.Errorf("delete job %s: %w", j.Name, err)
+		}
+	}
+
+	return nil
+}
+
+func (c Client) DeleteNodePortService(ctx context.Context, labels map[string]string) error {
+	svcs, err := c.clientset.CoreV1().Services(c.namespace).List(ctx, metav1.ListOptions{
+		LabelSelector: k8slabels.SelectorFromSet(labels).String(),
+	})
+	if err != nil {
+		return fmt.Errorf("list jobs: %w", err)
+	}
+
+	if len(svcs.Items) == 0 {
+		return nil
+	}
+
+	for _, s := range svcs.Items {
+		if err := c.clientset.CoreV1().Services(c.namespace).Delete(ctx, s.Name, metav1.DeleteOptions{}); err != nil {
+			return fmt.Errorf("delete service %s: %w", s.Name, err)
+		}
 	}
 
 	return nil

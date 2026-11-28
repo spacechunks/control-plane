@@ -7,7 +7,9 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/riverqueue/river"
 	"github.com/spacechunks/control-plane/internal/queue"
+	"github.com/spacechunks/control-plane/internal/service/server/job"
 	"github.com/spacechunks/control-plane/internal/service/server/kube"
 )
 
@@ -21,6 +23,7 @@ type CreateMinigameServerArgs struct {
 
 type Service interface {
 	CreateMinigameServer(ctx context.Context, args CreateMinigameServerArgs) (Server, error)
+	DeleteMinigameServer(ctx context.Context, id string) (Server, error)
 }
 
 type Backend struct {
@@ -68,10 +71,34 @@ func (s Backend) CreateMinigameServer(ctx context.Context, args CreateMinigameSe
 		ImageURL:  args.Image,
 	}
 
-	server, err := s.serverRepo.CreateServer(ctx, dbArgs, s.q.InsertJobTX)
+	server, err := s.serverRepo.CreateServer(ctx, dbArgs, &queue.JobInsertConfig{
+		InsertOpts: &river.InsertOpts{
+			Queue: "minigame_server_v1",
+		},
+		Args: job.CreateMinigameServer{
+			ServerID: dbArgs.ID,
+		},
+		Fn: s.q.InsertJobTX,
+	})
 	if err != nil {
 		return Server{}, fmt.Errorf("create: %w", err)
 	}
 
 	return server, nil
+}
+
+func (s Backend) DeleteMinigameServer(ctx context.Context, id string) (Server, error) {
+	return s.serverRepo.UpdateServer(ctx, UpdateServerDBArgs{
+		ID:        id,
+		State:     new(ServerStateDeleting),
+		UpdatedAt: time.Now(),
+	}, &queue.JobInsertConfig{
+		InsertOpts: &river.InsertOpts{
+			Queue: "minigame_server_v1",
+		},
+		Args: job.DeleteMinigameServer{
+			ServerID: id,
+		},
+		Fn: s.q.InsertJobTX,
+	})
 }

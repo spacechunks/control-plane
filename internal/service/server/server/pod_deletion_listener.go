@@ -9,24 +9,24 @@ import (
 )
 
 type PodDeletionListener struct {
-	logger     *slog.Logger
-	serverRepo Repository
-	clusterSet kube.ClusterSet
-	namespace  string
-	informers  []*kube.Informer
+	logger        *slog.Logger
+	serverService Service
+	clusterSet    kube.ClusterSet
+	namespace     string
+	informers     []*kube.Informer
 }
 
 func NewPodDeletionListener(
 	logger *slog.Logger,
-	serverRepo Repository,
+	serverService Service,
 	clusterSet kube.ClusterSet,
 	namespace string,
 ) *PodDeletionListener {
 	return &PodDeletionListener{
-		logger:     logger,
-		serverRepo: serverRepo,
-		clusterSet: clusterSet,
-		namespace:  namespace,
+		logger:        logger,
+		serverService: serverService,
+		clusterSet:    clusterSet,
+		namespace:     namespace,
 	}
 }
 
@@ -77,7 +77,7 @@ func (l PodDeletionListener) podDeleteHandler(clusterName string, pod *corev1.Po
 
 	// FIXME: right now this thing has a big flaw: if this call errors, the pod is gone, but the db entry is still
 	//        present. right now, we don't care about this, but this might need fixing at some point.
-	if _, err := l.serverRepo.DeleteServer(ctx, id); err != nil {
+	if _, err := l.serverService.DeleteMinigameServer(ctx, id); err != nil {
 		l.logger.ErrorContext(
 			ctx,
 			"failed to delete server",

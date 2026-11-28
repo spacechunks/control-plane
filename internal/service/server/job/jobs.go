@@ -7,3 +7,11 @@ type CreateMinigameServer struct {
 func (CreateMinigameServer) Kind() string {
 	return "create_minigame_server"
 }
+
+type DeleteMinigameServer struct {
+	ServerID string `json:"server_id"`
+}
+
+func (DeleteMinigameServer) Kind() string {
+	return "delete_minigame_server"
+}

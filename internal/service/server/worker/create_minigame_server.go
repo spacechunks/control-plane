@@ -108,7 +108,7 @@ func (w CreateMinigameServerWorker) Work(ctx context.Context, riverJob *river.Jo
 			ID:        serv.ID,
 			State:     new(server.ServerStateError),
 			UpdatedAt: time.Now(),
-		}); err != nil {
+		}, nil); err != nil {
 			return fmt.Errorf("update state: %w", err)
 		}
 
@@ -155,7 +155,7 @@ func (w CreateMinigameServerWorker) Work(ctx context.Context, riverJob *river.Jo
 			Port: uint16(svc.Spec.Ports[0].NodePort),
 			Addr: serv.Cluster.DataPlaneAddr,
 		},
-	}); err != nil {
+	}, nil); err != nil {
 		return fmt.Errorf("update state: %w", err)
 	}
 
