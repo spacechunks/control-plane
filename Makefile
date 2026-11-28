@@ -43,6 +43,13 @@ api-spec:
 	@scripts/yaml-merge.sh $(FILE)
 	@npx --yes @redocly/cli bundle $(shell dirname $(FILE))/spec/openapi.bundled.yaml -o $(shell dirname $(FILE))/spec/openapi.bundled.yaml
 
+KIND_CLUSTER_NAME := control-plane-test
+
+.PHONY: create-cluster
+create-cluster:
+	@kind get clusters | grep -q '^$(KIND_CLUSTER_NAME)$$' || kind create cluster --config dev/kind-config.yaml
+	@kind get kubeconfig --name $(KIND_CLUSTER_NAME) --internal | jq -Rs '{"kind-$(KIND_CLUSTER_NAME)": .}' > dev/clusterset_testdata.json
+
 .PHONY: dev
 stop-dev:
 	@docker compose -f dev/docker-compose.yaml down
