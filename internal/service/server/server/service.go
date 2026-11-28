@@ -24,6 +24,7 @@ type CreateMinigameServerArgs struct {
 type Service interface {
 	CreateMinigameServer(ctx context.Context, args CreateMinigameServerArgs) (Server, error)
 	DeleteMinigameServer(ctx context.Context, id string) (Server, error)
+	ServerByID(ctx context.Context, id string) (Server, error)
 }
 
 type Backend struct {
@@ -101,4 +102,8 @@ func (s Backend) DeleteMinigameServer(ctx context.Context, id string) (Server, e
 		},
 		Fn: s.q.InsertJobTX,
 	})
+}
+
+func (s Backend) ServerByID(ctx context.Context, id string) (Server, error) {
+	return s.serverRepo.ServerByID(ctx, id)
 }

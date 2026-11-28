@@ -115,6 +115,15 @@ func (e ServerType) Valid() bool {
 	}
 }
 
+// CreateServerRequest defines model for CreateServerRequest.
+type CreateServerRequest struct {
+	AvailabilityZone string            `json:"availabilityZone,omitempty"`
+	FlavorId         string            `json:"flavorId"`
+	Labels           map[string]string `json:"labels,omitempty"`
+	Name             string            `json:"name"`
+	Type             ServerType        `json:"type"`
+}
+
 // Error defines model for Error.
 type Error struct {
 	Message string `json:"message"`
@@ -127,7 +136,7 @@ type Error struct {
 type Flavor struct {
 	Arch        FlavorArch         `json:"arch"`
 	Cpu         float32            `json:"cpu"`
-	Description *string            `json:"description,omitempty"`
+	Description string             `json:"description,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
 
 	// Memory Examples: 1GiB
@@ -138,9 +147,14 @@ type Flavor struct {
 // FlavorArch defines model for FlavorArch.
 type FlavorArch string
 
+// GetServerResponse defines model for GetServerResponse.
+type GetServerResponse struct {
+	Server Server `json:"server,omitempty"`
+}
+
 // Job Async op
 type Job struct {
-	Error      *Error   `json:"error,omitempty"`
+	Error      Error    `json:"error,omitempty"`
 	ResourceId string   `json:"resourceId"`
 	State      JobState `json:"state"`
 }
@@ -150,29 +164,20 @@ type JobState string
 
 // Server defines model for Server.
 type Server struct {
-	AvailabilityZone *string                 `json:"availabilityZone,omitempty"`
-	FlavorId         openapi_types.UUID      `json:"flavorId"`
-	Id               openapi_types.UUID      `json:"id"`
-	Labels           *map[string]interface{} `json:"labels,omitempty"`
-	Name             string                  `json:"name"`
-	Network          *ServerNetwork          `json:"network,omitempty"`
-	State            ServerState             `json:"state"`
-	Type             ServerType              `json:"type"`
-}
-
-// ServerCreateRequest defines model for ServerCreateRequest.
-type ServerCreateRequest struct {
-	AvailabilityZone *string            `json:"availabilityZone,omitempty"`
-	FlavorId         openapi_types.UUID `json:"flavorId"`
-	Labels           *map[string]string `json:"labels,omitempty"`
-	Name             string             `json:"name"`
-	Type             ServerType         `json:"type"`
+	AvailabilityZone string            `json:"availabilityZone,omitempty"`
+	FlavorId         string            `json:"flavorId"`
+	Id               string            `json:"id"`
+	Labels           map[string]string `json:"labels,omitempty"`
+	Name             string            `json:"name"`
+	Network          ServerNetwork     `json:"network,omitempty"`
+	State            ServerState       `json:"state"`
+	Type             ServerType        `json:"type"`
 }
 
 // ServerNetwork defines model for ServerNetwork.
 type ServerNetwork struct {
-	Ipv4 *string `json:"ipv4,omitempty"`
-	Port *int    `json:"port,omitempty"`
+	Address string `json:"address,omitempty"`
+	Port    int    `json:"port,omitempty"`
 }
 
 // ServerState defines model for ServerState.
@@ -181,11 +186,11 @@ type ServerState string
 // ServerType defines model for ServerType.
 type ServerType string
 
-// ServerUpdateRequest defines model for ServerUpdateRequest.
-type ServerUpdateRequest struct {
-	FlavorId *openapi_types.UUID     `json:"flavorId,omitempty"`
-	Labels   *map[string]interface{} `json:"labels,omitempty"`
-	Name     *string                 `json:"name,omitempty"`
+// UpdateServerRequest defines model for UpdateServerRequest.
+type UpdateServerRequest struct {
+	FlavorId string            `json:"flavorId,omitempty"`
+	Labels   map[string]string `json:"labels,omitempty"`
+	Name     string            `json:"name,omitempty"`
 }
 
 // JobCreateResponse Async op
@@ -195,10 +200,10 @@ type JobCreateResponse = Job
 type NotFoundError = Error
 
 // CreateServerJSONRequestBody defines body for CreateServer for application/json ContentType.
-type CreateServerJSONRequestBody = ServerCreateRequest
+type CreateServerJSONRequestBody = CreateServerRequest
 
 // UpdateServerJSONRequestBody defines body for UpdateServer for application/json ContentType.
-type UpdateServerJSONRequestBody = ServerUpdateRequest
+type UpdateServerJSONRequestBody = UpdateServerRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -663,7 +668,7 @@ type GetServerResponseObject interface {
 	VisitGetServerResponse(w http.ResponseWriter) error
 }
 
-type GetServer200JSONResponse Server
+type GetServer200JSONResponse GetServerResponse
 
 func (response GetServer200JSONResponse) VisitGetServerResponse(w http.ResponseWriter) error {
 
@@ -973,24 +978,24 @@ func (sh *strictHandler) UpdateServer(w http.ResponseWriter, r *http.Request, id
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"vFdBc9s2E/0rmP2+IyrZqSYH3Zy29jht3UztXup4OhCxEpGSAAqASjQa/vcOAJISJVBiU9U3Cljs7nv7",
-	"dgFtIVOlVhKlszDfgkGrlbQYfrxXi+8MMoe/Nqt+MVPSoXT+k2ldiIw5oeT0k1XSr9ksx5L5r/8bXMIc",
-	"/jfdRZjGXTt9rxZQ1zUFjjYzQnsXMIenHInBvyq0DjkxaFVlMiRcoSVSOYJfhHUTqCk8KHerKsl/MEaZ",
-	"i6UVvf2LxGraRAr8dclpozQaJyKtJVrLVoFMt9EIc7DOCLnyuOLC9iD8zyzLhcRvDDLOFgUS9J6JN6YE",
-	"J6sJ+QhrVggeQP8Rdj/CBOhhgJqChyEMcpg/x13aJfTS2avFJ8ycT+i2YOsUCGay/Byd8eyNt6wpZLry",
-	"B5bKlMzBHJaFYm6XoqzKBRo4pD7BkeA9P1Ul+DFSj6pUZuNN8QsrdeHzfobrO/EOXhLmkpWpkhwwFkIF",
-	"0y5AREYjI8MU3jSEoaxK74mZ8u3MHyv521kyI98kR1K4sRuZEaWBHhQEW7GNEDiFVsL3PEmxdczhiCZ+",
-	"DHaHJMXTvSApXrrze6xolNznQMFUUsYvH7pAh576JRMF8iRdj2jWmFLqmomCLUQh3OZ3JdN9tww1uh+n",
-	"rJECLNgCC7sXbgd9QGwUJLrPyvx5jvqI9aExHluweKqp2W7WnD/ytNHHVW6Gx35HtIXv2EyVPbpsL5Yw",
-	"U1+jaLtqMM6F7yZWfOjFHBjGY8p2GSobFkew97CTSZ83odezHh1hIUGHVsbtQRHS4QpNyGwg5olezXwx",
-	"D9u20rxd5Fhg8xnH1HD/Pm10LwjqHEs0rAAKGo0VNlzzFEohxcoTNuzrN81Paewr5TNWFcdM+iUhlyoY",
-	"C1f4vZgpuflwDxTWHmAY8+trVuicXXv/SqNkWsAcvp1cT648EczlIZepDcenrfk0Ygp7KwyYPeLwLPBA",
-	"4Sdh3W1jQ/uvvTdXV//oIZUiM3wKh6Ud9zbY6zJmDNscdUbr9iVJZv9q/OXHcNxWZcnMpgFLlh1ax1a2",
-	"59NbDzE43QpeD9J4h5dicQxHaagUZlezIRddTtP+S7lP0B06whqGkgR5qRlWokNf2uctCB/dy68dV/N4",
-	"Aexq5kyFdA/gmc6qX1JFiL9Py/ixsbmojPcCj5JxTOKsjFu3Xy9j26Ftq9T5DNPcJliKd2yTYkwIrXun",
-	"+OZiEk1d5nVdHwqiPirSm/PKPf772eclbhLWcJOk5oS4ug4PtxMe0/d9WN+j7wIALtC0Ma0O9oSEP6dK",
-	"ObJWRVUiEZYYdExI5IRJHv6gRoycfBYuJy7H9vCAnoaG3hAZVxcW1H8+805I5jVmno/hsvyY4/hkeYWW",
-	"7b+NXqtlY9QzLVvXfw8A",
+	"xFdRc9s2DP4rPG6Pmp10uT74Ld3WXLut6zXZy9LcjhZhi51EciTk1pfTf9+BlBzJomxvc9s3iQQBfB8+",
+	"QNQjz01ljQaNni8euQNvjfYQXl6b5Q8OBMK7dpUWc6MRNNKjsLZUuUBl9PyDN5rWfF5AJejpWwcrvuDf",
+	"zJ8izOOun782S940TcYl+NwpSy74gt8VwBz8XYNHkMyBN7XLgUkDnmmDDD4pjzPeZPyNwZem1vIn54w7",
+	"W1rR2/9IrMnaSIG/SN4tuA24d/E0LVtnLDhUkWSxEaoUS1Uq3P5hdOAYtxb4gnt0Sq8J7qoUG+NeyeRm",
+	"KZZQRl9SKspYlG8HMUZH2gWz/AA50oIWFRywPExbRHhHlsQAEaUcSL64j8db9z0YD4kUdqUc8lOB92J9",
+	"OLlhsX4VeaE0fOdASLEsgQF5ZmScMZitZ+w934hSySCRP8Puez7j2X6ANJYuoRSGlwFgosguL46xGM9e",
+	"k2WT8dzWdGBlXCWQL/iqNAKfUtR1tQTH94Wa4EjJgZ+6VnKMlFBVxm3JFD6JypaU9z2/vFEv+EPCfEIv",
+	"e4yFUG3t2wARWRYZmabwuiUMdF2RJ+Gq51d0rJLPr5IZ3QB2nfY0rIZV8GH/NDUHLKPkaG6N9Hbttzpn",
+	"xvJsLx50ij5h5mS8myoTXe5RIJwwV2+D3X4l4ulBkIc0vtsuTke9BS0ph4y7Wuv4RKFLQKD6roQqQSZr",
+	"crsj/NwzT32FUagBPxr312n6edMan1q5eKot3rnGbr//OgUcnMHD3Md1k9KBT/NojcPehtII66k26oNN",
+	"Ki13IHBfdLWV3aKEEtrH2GTT6rvb2kEQsAVU4ERJ7QrOKx/uDRmvlFZr4irl63crj3/Kv9ZXemxKS0qv",
+	"TDBWWNJeTJ5dv33FM74h5GF6bS5FaQtxSf6NBS2s4gv+/exydkEMCSxCcvM4POed+TyCDXtrCGQQlvBJ",
+	"JQb4L8rjy9YmG94rn11c/KsrW4rl8KgQKn/ad7XHp3BObEct07l9SJI5nPi//RyO+7qqhNu2YNlqhxbF",
+	"2g98kvUUg/NHJZtJGm/gXCyewlEaasavLq6mXOxymg/v5EOCbgCZaBlKEkRSc6ICBCrt/SNXFJ3k142w",
+	"RRxnTzVDV0PWA3jkjtM8pIoQ3w/L+La1OauMe4FPknF3LTki487tf5ex36HtqrTzGca8T7DU/9NpawQe",
+	"Xxi5PZtEUz9TTdPsC6IZFenZceWOf3SHvMRNJlpuktQcENeuw8NnC8b0/RjWe/SdAcAZmjamtYM9Y+E3",
+	"2BhkG1PWFTDlmQMUSoNkQsvwKxwxSvZRYcGwgO7whJ6mht4UGeebeeMfhs89/g6o50uMP4qBeTGmu3+5",
+	"+Uzdm7o/fanujbGPdG/T/DMA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

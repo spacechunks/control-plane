@@ -75,7 +75,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ServerCreateRequest'
+              $ref: '#/components/schemas/CreateServerRequest'
       responses:
         '202':
           $ref: '#/components/responses/JobCreateResponse'
@@ -98,7 +98,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Server'
+                $ref: '#/components/schemas/GetServerResponse'
         '404':
           $ref: '#/components/responses/NotFoundError'
     patch:
@@ -111,7 +111,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ServerUpdateRequest'
+              $ref: '#/components/schemas/UpdateServerRequest'
       responses:
         '202':
           $ref: '#/components/responses/JobCreateResponse'
@@ -206,9 +206,8 @@ components:
     ServerNetwork:
       type: object
       properties:
-        ipv4:
+        address:
           type: string
-          format: ipv4
         port:
           type: integer
     Server:
@@ -224,21 +223,21 @@ components:
           $ref: '#/components/schemas/ServerType'
         id:
           type: string
-          format: uuid
         name:
           type: string
         state:
           $ref: '#/components/schemas/ServerState'
         flavorId:
           type: string
-          format: uuid
         network:
           $ref: '#/components/schemas/ServerNetwork'
         labels:
           type: object
+          additionalProperties:
+            type: string
         availabilityZone:
           type: string
-    ServerCreateRequest:
+    CreateServerRequest:
       type: object
       required:
         - type
@@ -251,23 +250,28 @@ components:
           type: string
         flavorId:
           type: string
-          format: uuid
         labels:
           type: object
           additionalProperties:
             type: string
         availabilityZone:
           type: string
-    ServerUpdateRequest:
+    UpdateServerRequest:
       type: object
       properties:
         name:
           type: string
         flavorId:
           type: string
-          format: uuid
         labels:
           type: object
+          additionalProperties:
+            type: string
+    GetServerResponse:
+      type: object
+      properties:
+        server:
+          $ref: '#/components/schemas/Server'
   responses:
     JobCreateResponse:
       description: The requested resource does not exist.

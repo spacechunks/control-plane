@@ -6,7 +6,7 @@ import (
 
 	serverv1alpha1 "github.com/spacechunks/control-plane/api/server/v1alpha1"
 	apierr "github.com/spacechunks/control-plane/internal/error"
-	"github.com/spacechunks/control-plane/internal/ptr"
+	"github.com/spacechunks/control-plane/internal/service/server/endpoint/v1alpha1/codec"
 	"github.com/spacechunks/control-plane/internal/service/server/server"
 )
 
@@ -25,30 +25,43 @@ func (s Handler) CreateServer(
 
 	args := server.CreateMinigameServerArgs{
 		Name:   req.Body.Name,
-		Labels: ptr.Deref(req.Body.Labels),
+		Labels: req.Body.Labels,
+		Image:  req.Body.FlavorId,
 	}
 
 	serv, err := s.serverService.CreateMinigameServer(ctx, args)
 	if err != nil {
-		return nil, fmt.Errorf("ehphemeral server: %w", err)
+		return nil, fmt.Errorf("minigame server: %w", err)
 	}
 
 	return serverv1alpha1.CreateServer202JSONResponse{
-		JobCreateResponseJSONResponse: serverv1alpha1.JobCreateResponseJSONResponse{
-			ResourceId: serv.ID,
-			State:      serverv1alpha1.JobStateRunning, // TODO: pending?
-		},
+		ResourceId: serv.ID,
+		State:      serverv1alpha1.JobStateRunning,
 	}, nil
 }
 
 func (s Handler) DeleteServer(ctx context.Context, req serverv1alpha1.DeleteServerRequestObject) (serverv1alpha1.DeleteServerResponseObject, error) {
-	//TODO implement me
-	panic("implement me")
+	serv, err := s.serverService.DeleteMinigameServer(ctx, req.Id.String())
+	if err != nil {
+		return nil, fmt.Errorf("minigame server: %w", err)
+	}
+
+	return serverv1alpha1.DeleteServer202JSONResponse{
+		ResourceId: serv.ID,
+		State:      serverv1alpha1.JobStateRunning,
+	}, nil
 }
 
 func (s Handler) GetServer(ctx context.Context, req serverv1alpha1.GetServerRequestObject) (serverv1alpha1.GetServerResponseObject, error) {
-	//TODO implement me
-	panic("implement me")
+	serv, err := s.serverService.ServerByID(ctx, req.Id.String())
+	if err != nil {
+		return nil, fmt.Errorf("by id: %w", err)
+	}
+
+	return serverv1alpha1.GetServer200JSONResponse{
+		Server: codec.ServerToTransport(serv),
+	}, nil
+
 }
 
 func (s Handler) UpdateServer(ctx context.Context, req serverv1alpha1.UpdateServerRequestObject) (serverv1alpha1.UpdateServerResponseObject, error) {

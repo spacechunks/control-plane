@@ -18,9 +18,8 @@ components:
     ServerNetwork:
       type: object
       properties:
-        ipv4:
+        address:
           type: string
-          format: ipv4
         port:
           type: integer
     Server:
@@ -36,26 +35,24 @@ components:
           $ref: '#/components/schemas/ServerType'
         id:
           type: string
-          format: uuid
         name:
           type: string
         state:
           $ref: '#/components/schemas/ServerState'
         flavorId:
           type: string
-          format: uuid
         network:
           $ref: '#/components/schemas/ServerNetwork'
         labels:
           type: object
-        availabilityZone:
-          type: string
+          additionalProperties:
+            type: string
 
     #
     # REQUESTS
     #
 
-    ServerCreateRequest:
+    CreateServerRequest:
       type: object
       required:
         - type
@@ -68,22 +65,29 @@ components:
           type: string
         flavorId:
           type: string
-          format: uuid
         labels:
           type: object
           additionalProperties:
             type: string
-        availabilityZone:
-          type: string
 
-    ServerUpdateRequest:
+    UpdateServerRequest:
       type: object
       properties:
         name:
           type: string
         flavorId:
           type: string
-          format: uuid
         labels:
           type: object
+          additionalProperties:
+            type: string
 
+    #
+    # RESPONSES
+    #
+
+    GetServerResponse:
+      type: object
+      properties:
+        server:
+          $ref: '#/components/schemas/Server'
