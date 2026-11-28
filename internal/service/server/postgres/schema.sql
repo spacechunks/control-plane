@@ -52,6 +52,7 @@ CREATE TABLE public.cluster (
     id uuid NOT NULL,
     name character varying(256) DEFAULT ''::character varying NOT NULL,
     slots integer DEFAULT 0 NOT NULL,
+    data_plane_address text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -76,7 +77,7 @@ CREATE TABLE public.server (
     name character varying(256) DEFAULT ''::character varying NOT NULL,
     state public.server_state DEFAULT 'PENDING'::public.server_state NOT NULL,
     labels jsonb DEFAULT '{}'::jsonb NOT NULL,
-    ipv4 inet,
+    address text,
     port integer,
     image_url text NOT NULL,
     cluster_id uuid,

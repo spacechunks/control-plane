@@ -7,7 +7,6 @@ package query
 
 import (
 	"context"
-	"net/netip"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -16,7 +15,7 @@ import (
 const bestCluster = `-- name: BestCluster :one
 
 SELECT
-    cluster.id, cluster.name, cluster.slots, cluster.created_at, cluster.updated_at,
+    cluster.id, cluster.name, cluster.slots, cluster.data_plane_address, cluster.created_at, cluster.updated_at,
     COUNT(server.id) AS server_count
 FROM cluster
     LEFT JOIN server ON server.cluster_id = cluster.id
@@ -27,18 +26,19 @@ LIMIT 1
 `
 
 type BestClusterRow struct {
-	ID          string
-	Name        string
-	Slots       int32
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	ServerCount int64
+	ID               string
+	Name             string
+	Slots            int32
+	DataPlaneAddress string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	ServerCount      int64
 }
 
 // CLUSTER
 //
 //	SELECT
-//	    cluster.id, cluster.name, cluster.slots, cluster.created_at, cluster.updated_at,
+//	    cluster.id, cluster.name, cluster.slots, cluster.data_plane_address, cluster.created_at, cluster.updated_at,
 //	    COUNT(server.id) AS server_count
 //	FROM cluster
 //	    LEFT JOIN server ON server.cluster_id = cluster.id
@@ -53,6 +53,7 @@ func (q *Queries) BestCluster(ctx context.Context) (BestClusterRow, error) {
 		&i.ID,
 		&i.Name,
 		&i.Slots,
+		&i.DataPlaneAddress,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ServerCount,
@@ -63,7 +64,7 @@ func (q *Queries) BestCluster(ctx context.Context) (BestClusterRow, error) {
 const createServer = `-- name: CreateServer :exec
 
 INSERT INTO server
-    (id, type, name, state, labels, ipv4, port, created_at, updated_at, cluster_id, image_url)
+    (id, type, name, state, labels, address, port, created_at, updated_at, cluster_id, image_url)
 VALUES
     ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 `
@@ -74,7 +75,7 @@ type CreateServerParams struct {
 	Name      string
 	State     ServerState
 	Labels    []byte
-	Ipv4      *netip.Addr
+	Address   *string
 	Port      pgtype.Int4
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -85,7 +86,7 @@ type CreateServerParams struct {
 // SERVER
 //
 //	INSERT INTO server
-//	    (id, type, name, state, labels, ipv4, port, created_at, updated_at, cluster_id, image_url)
+//	    (id, type, name, state, labels, address, port, created_at, updated_at, cluster_id, image_url)
 //	VALUES
 //	    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 func (q *Queries) CreateServer(ctx context.Context, arg CreateServerParams) error {
@@ -95,7 +96,7 @@ func (q *Queries) CreateServer(ctx context.Context, arg CreateServerParams) erro
 		arg.Name,
 		arg.State,
 		arg.Labels,
-		arg.Ipv4,
+		arg.Address,
 		arg.Port,
 		arg.CreatedAt,
 		arg.UpdatedAt,
@@ -119,8 +120,8 @@ func (q *Queries) DeleteServer(ctx context.Context, id string) error {
 
 const serverByID = `-- name: ServerByID :one
 SELECT
-    server.id, server.type, server.name, server.state, server.labels, server.ipv4, server.port, server.image_url, server.cluster_id, server.created_at, server.updated_at,
-    cluster.id, cluster.name, cluster.slots, cluster.created_at, cluster.updated_at
+    server.id, server.type, server.name, server.state, server.labels, server.address, server.port, server.image_url, server.cluster_id, server.created_at, server.updated_at,
+    cluster.id, cluster.name, cluster.slots, cluster.data_plane_address, cluster.created_at, cluster.updated_at
 FROM server
     JOIN cluster ON cluster.id = server.cluster_id
 WHERE server.id = $1
@@ -134,8 +135,8 @@ type ServerByIDRow struct {
 // ServerByID
 //
 //	SELECT
-//	    server.id, server.type, server.name, server.state, server.labels, server.ipv4, server.port, server.image_url, server.cluster_id, server.created_at, server.updated_at,
-//	    cluster.id, cluster.name, cluster.slots, cluster.created_at, cluster.updated_at
+//	    server.id, server.type, server.name, server.state, server.labels, server.address, server.port, server.image_url, server.cluster_id, server.created_at, server.updated_at,
+//	    cluster.id, cluster.name, cluster.slots, cluster.data_plane_address, cluster.created_at, cluster.updated_at
 //	FROM server
 //	    JOIN cluster ON cluster.id = server.cluster_id
 //	WHERE server.id = $1
@@ -148,7 +149,7 @@ func (q *Queries) ServerByID(ctx context.Context, id string) (ServerByIDRow, err
 		&i.Server.Name,
 		&i.Server.State,
 		&i.Server.Labels,
-		&i.Server.Ipv4,
+		&i.Server.Address,
 		&i.Server.Port,
 		&i.Server.ImageUrl,
 		&i.Server.ClusterID,
@@ -157,6 +158,7 @@ func (q *Queries) ServerByID(ctx context.Context, id string) (ServerByIDRow, err
 		&i.Cluster.ID,
 		&i.Cluster.Name,
 		&i.Cluster.Slots,
+		&i.Cluster.DataPlaneAddress,
 		&i.Cluster.CreatedAt,
 		&i.Cluster.UpdatedAt,
 	)
@@ -167,7 +169,7 @@ const updateServer = `-- name: UpdateServer :exec
 UPDATE server SET
     name = $1,
     labels = $2,
-    ipv4 = $3,
+    address = $3,
     port = $4,
     updated_at = $5,
     state = $6
@@ -177,7 +179,7 @@ WHERE id = $7
 type UpdateServerParams struct {
 	Name      string
 	Labels    []byte
-	Ipv4      *netip.Addr
+	Address   *string
 	Port      pgtype.Int4
 	UpdatedAt time.Time
 	State     ServerState
@@ -189,7 +191,7 @@ type UpdateServerParams struct {
 //	UPDATE server SET
 //	    name = $1,
 //	    labels = $2,
-//	    ipv4 = $3,
+//	    address = $3,
 //	    port = $4,
 //	    updated_at = $5,
 //	    state = $6
@@ -198,7 +200,7 @@ func (q *Queries) UpdateServer(ctx context.Context, arg UpdateServerParams) erro
 	_, err := q.db.Exec(ctx, updateServer,
 		arg.Name,
 		arg.Labels,
-		arg.Ipv4,
+		arg.Address,
 		arg.Port,
 		arg.UpdatedAt,
 		arg.State,

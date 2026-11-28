@@ -1,7 +1,6 @@
 package fixture
 
 import (
-	"net/netip"
 	"time"
 
 	"github.com/spacechunks/control-plane/internal/service/server/server"
@@ -14,7 +13,7 @@ func Server(mod ...func(s *server.Server)) server.Server {
 		Type:   server.ServerTypeEphemeral,
 		Labels: map[string]string{"k": "v"},
 		Network: &server.Network{
-			IP4:  netip.MustParseAddr("192.0.2.1"),
+			Addr: "example.com",
 			Port: 25565,
 		},
 		State:     server.ServerStateRunning,

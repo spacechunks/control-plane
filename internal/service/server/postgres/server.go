@@ -118,7 +118,7 @@ func (db DB) UpdateServer(ctx context.Context, args server.UpdateServerDBArgs) (
 		update := query.UpdateServerParams{
 			Name:      old.Server.Name,
 			Labels:    old.Server.Labels,
-			Ipv4:      old.Server.Ipv4,
+			Address:   old.Server.Address,
 			Port:      old.Server.Port,
 			UpdatedAt: args.UpdatedAt,
 			ID:        old.Server.ID,
@@ -134,7 +134,7 @@ func (db DB) UpdateServer(ctx context.Context, args server.UpdateServerDBArgs) (
 		}
 
 		if args.Network != nil {
-			update.Ipv4 = &args.Network.IP4
+			update.Address = &args.Network.Addr
 			update.Port = pgtype.Int4{
 				Int32: int32(args.Network.Port),
 				Valid: true,

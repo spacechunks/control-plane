@@ -18,11 +18,54 @@ type Service interface {
 	TailLogs(ctx context.Context, podName string, containerName string) (io.ReadCloser, error)
 	PodByLabels(ctx context.Context, l map[string]string) (*corev1.PodList, error)
 	CreateJob(ctx context.Context, name string, image string, labels map[string]string) error
+	CreateNodePortService(ctx context.Context, nodePort int32) error
 }
 
 type Client struct {
 	clientset *kubernetes.Clientset
 	namespace string
+}
+
+func (c Client) CreateNodePortService(
+	ctx context.Context,
+	name string,
+	labels map[string]string,
+	port int32,
+	selector map[string]string,
+) (*corev1.Service, error) {
+	svcs, err := c.clientset.CoreV1().Services(c.namespace).List(ctx, metav1.ListOptions{
+		LabelSelector: k8slabels.SelectorFromSet(labels).String(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list jobs: %w", err)
+	}
+
+	// job already exists, do not insert new
+	if len(svcs.Items) > 0 {
+		return &svcs.Items[0], nil
+	}
+
+	svc := &corev1.Service{
+		Name:   name,
+		Labels: labels,
+		Spec: corev1.ServiceSpec{
+			Ports: []corev1.ServicePort{
+				{
+					Name: "mc",
+					Port: port,
+				},
+			},
+			Selector: selector,
+			Type:     corev1.ServiceTypeNodePort,
+		},
+	}
+
+	ret, err := c.clientset.CoreV1().Services(c.namespace).Create(ctx, svc, metav1.CreateOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("create: %w", err)
+	}
+
+	return ret, nil
 }
 
 func NewClient(c *kubernetes.Clientset, namespace string) *Client {

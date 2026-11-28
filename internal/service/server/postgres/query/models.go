@@ -7,7 +7,6 @@ package query
 import (
 	"database/sql/driver"
 	"fmt"
-	"net/netip"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -103,11 +102,12 @@ func (ns NullServerType) Value() (driver.Value, error) {
 }
 
 type Cluster struct {
-	ID        string
-	Name      string
-	Slots     int32
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID               string
+	Name             string
+	Slots            int32
+	DataPlaneAddress string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
 }
 
 type SchemaMigration struct {
@@ -120,7 +120,7 @@ type Server struct {
 	Name      string
 	State     ServerState
 	Labels    []byte
-	Ipv4      *netip.Addr
+	Address   *string
 	Port      pgtype.Int4
 	ImageUrl  string
 	ClusterID *string

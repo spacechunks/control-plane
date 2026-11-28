@@ -125,14 +125,14 @@ func TestUpdateServer(t *testing.T) {
 			args: server.UpdateServerDBArgs{
 				ID: fixture.Server().ID,
 				Network: &server.Network{
-					IP4:  netip.MustParseAddr("192.0.2.33"),
+					Addr: "new",
 					Port: 1337,
 				},
 				UpdatedAt: now,
 			},
 			expected: fixture.Server(func(s *server.Server) {
 				s.Network = &server.Network{
-					IP4:  netip.MustParseAddr("192.0.2.33"),
+					Addr: "new",
 					Port: 1337,
 				}
 				s.UpdatedAt = now
@@ -145,7 +145,7 @@ func TestUpdateServer(t *testing.T) {
 				Name:   new("new-name"),
 				Labels: map[string]string{"2": "3"},
 				Network: &server.Network{
-					IP4:  netip.MustParseAddr("192.0.2.33"),
+					Addr: "new",
 					Port: 1337,
 				},
 				State:     new(server.ServerStateDeleting),
@@ -155,7 +155,7 @@ func TestUpdateServer(t *testing.T) {
 				s.Name = "new-name"
 				s.Labels = map[string]string{"2": "3"}
 				s.Network = &server.Network{
-					IP4:  netip.MustParseAddr("192.0.2.33"),
+					Addr: "new",
 					Port: 1337,
 				}
 				s.State = server.ServerStateDeleting

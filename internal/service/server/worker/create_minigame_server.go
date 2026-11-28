@@ -70,6 +70,13 @@ func (w CreateMinigameServerWorker) Work(ctx context.Context, riverJob *river.Jo
 		return fmt.Errorf("create job: %w", err)
 	}
 
+	svc, err := kubeSvc.CreateNodePortService(ctx, serv.ID, labels, 25565, map[string]string{
+		"chunks.cloud/server-id": serv.ID,
+	})
+	if err != nil {
+		return fmt.Errorf("create node port: %w", err)
+	}
+
 	var pod corev1.Pod
 	err = eventually.Run(ctx, w.podPollTimeout, 200*time.Millisecond, func(eCtx context.Context) error {
 		pods, err := kubeSvc.PodByLabels(eCtx, map[string]string{
@@ -144,6 +151,10 @@ func (w CreateMinigameServerWorker) Work(ctx context.Context, riverJob *river.Jo
 		ID:        serv.ID,
 		State:     new(server.ServerStateRunning),
 		UpdatedAt: time.Now(),
+		Network: &server.Network{
+			Port: uint16(svc.Spec.Ports[0].NodePort),
+			Addr: serv.Cluster.DataPlaneAddr,
+		},
 	}); err != nil {
 		return fmt.Errorf("update state: %w", err)
 	}

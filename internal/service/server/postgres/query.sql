@@ -4,7 +4,7 @@
 
 -- name: CreateServer :exec
 INSERT INTO server
-    (id, type, name, state, labels, ipv4, port, created_at, updated_at, cluster_id, image_url)
+    (id, type, name, state, labels, address, port, created_at, updated_at, cluster_id, image_url)
 VALUES
     ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
 
@@ -20,7 +20,7 @@ WHERE server.id = $1;
 UPDATE server SET
     name = $1,
     labels = $2,
-    ipv4 = $3,
+    address = $3,
     port = $4,
     updated_at = $5,
     state = $6

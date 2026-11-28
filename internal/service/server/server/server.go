@@ -1,7 +1,6 @@
 package server
 
 import (
-	"net/netip"
 	"time"
 
 	"github.com/spacechunks/control-plane/internal/service/server/kube"
@@ -47,6 +46,6 @@ type Server struct {
 }
 
 type Network struct {
-	IP4  netip.Addr
+	Addr string
 	Port uint16
 }

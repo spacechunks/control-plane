@@ -6,6 +6,7 @@ CREATE TABLE cluster (
     id UUID PRIMARY KEY,
     name VARCHAR(256) NOT NULL DEFAULT '',
     slots INTEGER NOT NULL DEFAULT 0,
+    data_plane_address TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -16,7 +17,7 @@ CREATE TABLE server (
     name VARCHAR(256) NOT NULL DEFAULT '',
     state server_state NOT NULL DEFAULT 'PENDING',
     labels JSONB NOT NULL DEFAULT '{}',
-    ipv4 INET,
+    address TEXT,
     port INTEGER,
     image_url TEXT NOT NULL,
     cluster_id UUID REFERENCES cluster(id),

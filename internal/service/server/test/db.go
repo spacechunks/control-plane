@@ -42,8 +42,8 @@ VALUES
 		if s.Network != nil {
 			_, err := conn.Exec(
 				ctx,
-				"UPDATE server SET ipv4 = $1, port = $2 WHERE id = $3",
-				s.Network.IP4,
+				"UPDATE server SET address = $1, port = $2 WHERE id = $3",
+				s.Network.Addr,
 				s.Network.Port,
 				s.ID,
 			)
@@ -56,14 +56,14 @@ func InsertClusters(t *testing.T, clusters ...kube.Cluster) {
 	var (
 		ctx = context.Background()
 		q   = `
-			INSERT INTO cluster (id, name, slots, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5)
+			INSERT INTO cluster (id, name, slots, data_plane_address, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6)
 `
 		conn = testdb.New(t)
 	)
 
 	for _, c := range clusters {
-		_, err := conn.Exec(ctx, q, c.ID, c.Name, c.Slots, c.CreatedAt, c.UpdateAt)
+		_, err := conn.Exec(ctx, q, c.ID, c.Name, c.Slots, c.DataPlaneAddr, c.CreatedAt, c.UpdateAt)
 		require.NoError(t, err)
 	}
 }

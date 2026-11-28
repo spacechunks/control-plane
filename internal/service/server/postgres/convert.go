@@ -24,18 +24,19 @@ func toDomainServer(r serverRelationsRow) (server.Server, error) {
 		CreatedAt: r.Server.CreatedAt.UTC(),
 		UpdatedAt: r.Server.UpdatedAt.UTC(),
 		Cluster: kube.Cluster{
-			ID:        r.Cluster.ID,
-			Name:      r.Cluster.Name,
-			Slots:     r.Cluster.Slots,
-			CreatedAt: r.Cluster.CreatedAt,
-			UpdateAt:  r.Cluster.UpdatedAt,
+			ID:            r.Cluster.ID,
+			Name:          r.Cluster.Name,
+			Slots:         r.Cluster.Slots,
+			DataPlaneAddr: r.Cluster.DataPlaneAddress,
+			CreatedAt:     r.Cluster.CreatedAt,
+			UpdateAt:      r.Cluster.UpdatedAt,
 		},
 		ImageURL: r.Server.ImageUrl,
 	}
 
-	if r.Server.Ipv4 != nil {
+	if r.Server.Address != nil {
 		ret.Network = &server.Network{
-			IP4:  *r.Server.Ipv4,
+			Addr: *r.Server.Address,
 			Port: uint16(r.Server.Port.Int32),
 		}
 	}
