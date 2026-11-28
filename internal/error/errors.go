@@ -6,9 +6,17 @@ import (
 )
 
 type APIError struct {
-	Type       string
-	Message    string
-	StatusCode int
+	Type       string `json:"type"`
+	Message    string `json:"message"`
+	StatusCode int    `json:"-"`
+}
+
+func NotFound(msg string) *APIError {
+	return &APIError{
+		Type:       "not_found",
+		Message:    msg,
+		StatusCode: http.StatusNotFound,
+	}
 }
 
 func Unimplemented(msg string) *APIError {

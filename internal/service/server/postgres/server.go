@@ -11,6 +11,7 @@ import (
 	"github.com/spacechunks/control-plane/internal/queue"
 	"github.com/spacechunks/control-plane/internal/service/server/postgres/query"
 	"github.com/spacechunks/control-plane/internal/service/server/server"
+	"github.com/speakeasy-api/openapi/errors"
 )
 
 type serverRelationsRow struct {
@@ -86,6 +87,9 @@ func (db DB) ServerByID(ctx context.Context, id string) (server.Server, error) {
 
 	r, err := q.ServerByID(ctx, id)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return server.Server{}, server.ErrServerNotFound
+		}
 		return server.Server{}, fmt.Errorf("get: %w", err)
 	}
 
@@ -110,6 +114,9 @@ func (db DB) UpdateServer(
 	if err := db.doTX(ctx, func(tx pgx.Tx, q *query.Queries) error {
 		old, err := q.ServerByID(ctx, args.ID)
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return server.ErrServerNotFound
+			}
 			return fmt.Errorf("server by id: %w", err)
 		}
 
@@ -184,6 +191,9 @@ func (db DB) DeleteServer(ctx context.Context, id string) (server.Server, error)
 	if err := db.doTX(ctx, func(tx pgx.Tx, q *query.Queries) error {
 		r, err := q.ServerByID(ctx, id)
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return server.ErrServerNotFound
+			}
 			return fmt.Errorf("server by id: %w", err)
 		}
 
