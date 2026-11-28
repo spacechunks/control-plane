@@ -5,4 +5,9 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Job'
+            required:
+              - job
+            type: object
+            properties:
+              job:
+                $ref: '#/components/schemas/Job'

@@ -11,9 +11,12 @@ components:
       type: object
       description: 'Async op'
       required:
+        - id
         - state
         - resourceId
       properties:
+        id:
+          type: string
         state:
           $ref: '#/components/schemas/JobState'
         resourceId:

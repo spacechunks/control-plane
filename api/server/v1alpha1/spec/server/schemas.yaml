@@ -17,6 +17,9 @@ components:
         - error
     ServerNetwork:
       type: object
+      required:
+        - address
+        - port
       properties:
         address:
           type: string
@@ -88,6 +91,8 @@ components:
 
     GetServerResponse:
       type: object
+      required:
+        - server
       properties:
         server:
           $ref: '#/components/schemas/Server'

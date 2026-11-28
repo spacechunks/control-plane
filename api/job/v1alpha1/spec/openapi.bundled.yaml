@@ -48,9 +48,12 @@ components:
       type: object
       description: Async op
       required:
+        - id
         - state
         - resourceId
       properties:
+        id:
+          type: string
         state:
           $ref: '#/components/schemas/JobState'
         resourceId:
@@ -69,4 +72,9 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Job'
+            required:
+              - job
+            type: object
+            properties:
+              job:
+                $ref: '#/components/schemas/Job'

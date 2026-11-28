@@ -39,7 +39,6 @@ paths:
         required: true
         schema:
           type: string
-          format: uuid
     get:
       operationId: get_server
       summary: Get a server

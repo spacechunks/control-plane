@@ -117,11 +117,10 @@ func (e ServerType) Valid() bool {
 
 // CreateServerRequest defines model for CreateServerRequest.
 type CreateServerRequest struct {
-	AvailabilityZone string            `json:"availabilityZone,omitempty"`
-	FlavorId         string            `json:"flavorId"`
-	Labels           map[string]string `json:"labels,omitempty"`
-	Name             string            `json:"name"`
-	Type             ServerType        `json:"type"`
+	FlavorId string             `json:"flavorId"`
+	Labels   *map[string]string `json:"labels,omitempty"`
+	Name     string             `json:"name"`
+	Type     ServerType         `json:"type"`
 }
 
 // Error defines model for Error.
@@ -136,7 +135,7 @@ type Error struct {
 type Flavor struct {
 	Arch        FlavorArch         `json:"arch"`
 	Cpu         float32            `json:"cpu"`
-	Description string             `json:"description,omitempty"`
+	Description *string            `json:"description,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
 
 	// Memory Examples: 1GiB
@@ -149,12 +148,13 @@ type FlavorArch string
 
 // GetServerResponse defines model for GetServerResponse.
 type GetServerResponse struct {
-	Server Server `json:"server,omitempty"`
+	Server Server `json:"server"`
 }
 
 // Job Async op
 type Job struct {
-	Error      Error    `json:"error,omitempty"`
+	Error      *Error   `json:"error,omitempty"`
+	Id         string   `json:"id"`
 	ResourceId string   `json:"resourceId"`
 	State      JobState `json:"state"`
 }
@@ -164,20 +164,19 @@ type JobState string
 
 // Server defines model for Server.
 type Server struct {
-	AvailabilityZone string            `json:"availabilityZone,omitempty"`
-	FlavorId         string            `json:"flavorId"`
-	Id               string            `json:"id"`
-	Labels           map[string]string `json:"labels,omitempty"`
-	Name             string            `json:"name"`
-	Network          ServerNetwork     `json:"network,omitempty"`
-	State            ServerState       `json:"state"`
-	Type             ServerType        `json:"type"`
+	FlavorId string             `json:"flavorId"`
+	Id       string             `json:"id"`
+	Labels   *map[string]string `json:"labels,omitempty"`
+	Name     string             `json:"name"`
+	Network  *ServerNetwork     `json:"network,omitempty"`
+	State    ServerState        `json:"state"`
+	Type     ServerType         `json:"type"`
 }
 
 // ServerNetwork defines model for ServerNetwork.
 type ServerNetwork struct {
-	Address string `json:"address,omitempty"`
-	Port    int    `json:"port,omitempty"`
+	Address string `json:"address"`
+	Port    int    `json:"port"`
 }
 
 // ServerState defines model for ServerState.
@@ -188,13 +187,16 @@ type ServerType string
 
 // UpdateServerRequest defines model for UpdateServerRequest.
 type UpdateServerRequest struct {
-	FlavorId string            `json:"flavorId,omitempty"`
-	Labels   map[string]string `json:"labels,omitempty"`
-	Name     string            `json:"name,omitempty"`
+	FlavorId *string            `json:"flavorId,omitempty"`
+	Labels   *map[string]string `json:"labels,omitempty"`
+	Name     *string            `json:"name,omitempty"`
 }
 
-// JobCreateResponse Async op
-type JobCreateResponse = Job
+// JobCreateResponse defines model for JobCreateResponse.
+type JobCreateResponse struct {
+	// Job Async op
+	Job Job `json:"job"`
+}
 
 // NotFoundError defines model for NotFoundError.
 type NotFoundError = Error
@@ -221,13 +223,13 @@ type ServerInterface interface {
 	CreateServer(w http.ResponseWriter, r *http.Request)
 	// DeleteServer Delete a server. The root volume is retained and not deleted with the server.
 	// (DELETE /server/v1alpha1/servers/{id})
-	DeleteServer(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	DeleteServer(w http.ResponseWriter, r *http.Request, id string)
 	// GetServer Get a server
 	// (GET /server/v1alpha1/servers/{id})
-	GetServer(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	GetServer(w http.ResponseWriter, r *http.Request, id string)
 	// UpdateServer Update a server
 	// (PATCH /server/v1alpha1/servers/{id})
-	UpdateServer(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	UpdateServer(w http.ResponseWriter, r *http.Request, id string)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -314,9 +316,9 @@ func (siw *ServerInterfaceWrapper) DeleteServer(w http.ResponseWriter, r *http.R
 	_ = err
 
 	// ------------- Path parameter "id" -------------
-	var id openapi_types.UUID
+	var id string
 
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
 	if err != nil {
 		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
 		return
@@ -340,9 +342,9 @@ func (siw *ServerInterfaceWrapper) GetServer(w http.ResponseWriter, r *http.Requ
 	_ = err
 
 	// ------------- Path parameter "id" -------------
-	var id openapi_types.UUID
+	var id string
 
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
 	if err != nil {
 		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
 		return
@@ -366,9 +368,9 @@ func (siw *ServerInterfaceWrapper) UpdateServer(w http.ResponseWriter, r *http.R
 	_ = err
 
 	// ------------- Path parameter "id" -------------
-	var id openapi_types.UUID
+	var id string
 
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
 	if err != nil {
 		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
 		return
@@ -516,7 +518,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	return m
 }
 
-type JobCreateResponseJSONResponse Job
+type JobCreateResponseJSONResponse struct {
+	// Job Async op
+	Job Job `json:"job"`
+}
 
 type NotFoundErrorJSONResponse Error
 
@@ -625,7 +630,7 @@ func (response CreateServer202JSONResponse) VisitCreateServerResponse(w http.Res
 }
 
 type DeleteServerRequestObject struct {
-	Id openapi_types.UUID `json:"id"`
+	Id string `json:"id"`
 }
 
 type DeleteServerResponseObject interface {
@@ -661,7 +666,7 @@ func (response DeleteServer404JSONResponse) VisitDeleteServerResponse(w http.Res
 }
 
 type GetServerRequestObject struct {
-	Id openapi_types.UUID `json:"id"`
+	Id string `json:"id"`
 }
 
 type GetServerResponseObject interface {
@@ -697,7 +702,7 @@ func (response GetServer404JSONResponse) VisitGetServerResponse(w http.ResponseW
 }
 
 type UpdateServerRequestObject struct {
-	Id   openapi_types.UUID `json:"id"`
+	Id   string `json:"id"`
 	Body *UpdateServerJSONRequestBody
 }
 
@@ -889,7 +894,7 @@ func (sh *strictHandler) CreateServer(w http.ResponseWriter, r *http.Request) {
 }
 
 // DeleteServer operation middleware
-func (sh *strictHandler) DeleteServer(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+func (sh *strictHandler) DeleteServer(w http.ResponseWriter, r *http.Request, id string) {
 	var request DeleteServerRequestObject
 
 	request.Id = id
@@ -915,7 +920,7 @@ func (sh *strictHandler) DeleteServer(w http.ResponseWriter, r *http.Request, id
 }
 
 // GetServer operation middleware
-func (sh *strictHandler) GetServer(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+func (sh *strictHandler) GetServer(w http.ResponseWriter, r *http.Request, id string) {
 	var request GetServerRequestObject
 
 	request.Id = id
@@ -941,7 +946,7 @@ func (sh *strictHandler) GetServer(w http.ResponseWriter, r *http.Request, id op
 }
 
 // UpdateServer operation middleware
-func (sh *strictHandler) UpdateServer(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+func (sh *strictHandler) UpdateServer(w http.ResponseWriter, r *http.Request, id string) {
 	var request UpdateServerRequestObject
 
 	request.Id = id
@@ -978,24 +983,24 @@ func (sh *strictHandler) UpdateServer(w http.ResponseWriter, r *http.Request, id
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"xFdRc9s2DP4rPG6Pmp10uT74Ld3WXLut6zXZy9LcjhZhi51EciTk1pfTf9+BlBzJomxvc9s3iQQBfB8+",
-	"QNQjz01ljQaNni8euQNvjfYQXl6b5Q8OBMK7dpUWc6MRNNKjsLZUuUBl9PyDN5rWfF5AJejpWwcrvuDf",
-	"zJ8izOOun782S940TcYl+NwpSy74gt8VwBz8XYNHkMyBN7XLgUkDnmmDDD4pjzPeZPyNwZem1vIn54w7",
-	"W1rR2/9IrMnaSIG/SN4tuA24d/E0LVtnLDhUkWSxEaoUS1Uq3P5hdOAYtxb4gnt0Sq8J7qoUG+NeyeRm",
-	"KZZQRl9SKspYlG8HMUZH2gWz/AA50oIWFRywPExbRHhHlsQAEaUcSL64j8db9z0YD4kUdqUc8lOB92J9",
-	"OLlhsX4VeaE0fOdASLEsgQF5ZmScMZitZ+w934hSySCRP8Puez7j2X6ANJYuoRSGlwFgosguL46xGM9e",
-	"k2WT8dzWdGBlXCWQL/iqNAKfUtR1tQTH94Wa4EjJgZ+6VnKMlFBVxm3JFD6JypaU9z2/vFEv+EPCfEIv",
-	"e4yFUG3t2wARWRYZmabwuiUMdF2RJ+Gq51d0rJLPr5IZ3QB2nfY0rIZV8GH/NDUHLKPkaG6N9Hbttzpn",
-	"xvJsLx50ij5h5mS8myoTXe5RIJwwV2+D3X4l4ulBkIc0vtsuTke9BS0ph4y7Wuv4RKFLQKD6roQqQSZr",
-	"crsj/NwzT32FUagBPxr312n6edMan1q5eKot3rnGbr//OgUcnMHD3Md1k9KBT/NojcPehtII66k26oNN",
-	"Ki13IHBfdLWV3aKEEtrH2GTT6rvb2kEQsAVU4ERJ7QrOKx/uDRmvlFZr4irl63crj3/Kv9ZXemxKS0qv",
-	"TDBWWNJeTJ5dv33FM74h5GF6bS5FaQtxSf6NBS2s4gv+/exydkEMCSxCcvM4POed+TyCDXtrCGQQlvBJ",
-	"JQb4L8rjy9YmG94rn11c/KsrW4rl8KgQKn/ad7XHp3BObEct07l9SJI5nPi//RyO+7qqhNu2YNlqhxbF",
-	"2g98kvUUg/NHJZtJGm/gXCyewlEaasavLq6mXOxymg/v5EOCbgCZaBlKEkRSc6ICBCrt/SNXFJ3k142w",
-	"RRxnTzVDV0PWA3jkjtM8pIoQ3w/L+La1OauMe4FPknF3LTki487tf5ex36HtqrTzGca8T7DU/9NpawQe",
-	"Xxi5PZtEUz9TTdPsC6IZFenZceWOf3SHvMRNJlpuktQcENeuw8NnC8b0/RjWe/SdAcAZmjamtYM9Y+E3",
-	"2BhkG1PWFTDlmQMUSoNkQsvwKxwxSvZRYcGwgO7whJ6mht4UGeebeeMfhs89/g6o50uMP4qBeTGmu3+5",
-	"+Uzdm7o/fanujbGPdG/T/DMA",
+	"zFdNc9s2EP0rGLRHVrJTTw66OW3jidummdg9OZ4ORKxEuCSAAkslGg//e2cBUhJFUFIape1JFLFf7+3D",
+	"Enjmuams0aDR89kzd+Ct0R7Cn1sz/8GBQHjfvqWXudEIGulRWFuqXKAyevrkjaZ3Pi+gEvRknbHgUMVY",
+	"T2ZOP986WPAZ/2a6TTuNLn56a+a8aTLu4K9aOZB89hDcHjOOawt8xs38CXLkDVlJ8LlTlpLzGb8vgJEf",
+	"eATJHHhTuxyYNOCZNsjgk/I44U3G3xp8bWotf3LOuM8CdKj2GO0LCmuyNlNgK9J+B24F7n30HlK6KMXK",
+	"uDeSnluCPDqllwSzFHMog5mQUlExonzXcx+47JGccS0qOGB5mJFY/D1Z7jc1uLfhsy2Mx0QJmy71oVfg",
+	"vVgeLq7fh19FXigN3zkQUsxLYECRGRlnDCbLCfvAV6JUMnT/j7D6gU94tp8gjaUrKIXhdQA4BCFcXhxj",
+	"Mfpek2WT8dzWofHGVQL5jC9KI3Bboq6rOTi+r8EER0r24tS1kkOkhKoybk2m8ElUtqS6H/jljXrFHxPm",
+	"I3rZYyykanvfJojIssjIOIXXLWGg64oiCVe9vCK3Sr68SlZ0A9htou0E63fBh/XT1DzA0jqnSr6NA6+v",
+	"wmu/1jkzlmd7VUCn8xOGTNe+AdpuuoyMBI8C4YQhfBfskm2LIXqZRrDfdcm6ZlnQkgrJuKu1jk+UvwQE",
+	"Cr0QqgSZ7OLdpkWfMQDVfzAXNeBH4/48TUxvW+NTOxO92uacawbvbsauuQcHcr/24UyT0oFP82iNw50F",
+	"pRGWiT3VhWgdxos4ILHcgcB9tdVWdi8llNA+xp03Lrv7te0lAVtABU6UVCA4r3w4PWS8UloticlUrN+t",
+	"/P9+0JvkAUvphQnGCktai8Wz63dveMZXhDyMtNWlKG0hLim+saCFVXzGv59cTi6IIYFFKG4aR+W0M59G",
+	"sGFtCYEMwhK+vsQA/0V5fN3aZP1z6YuLiy84ie4kVgiVP+0TvMOncE6sB7Ltwp5yWv3t5+Du66oSbt2C",
+	"ZYsNWhRL34tJ1mMMTp+VbEZpvIFzsXgKR2moGb+6uBoLsalp2j+Z9wm6AWSiZShJEEnNiQoQqLUPz1xR",
+	"dpJfN+Bmcdhte4auhmwH4JHjUPOYakL8f1jGd63NWWW8k/gkGXcnmCMy7sL+cxn7DdquS5uY4SPgEyzt",
+	"3nfaHoHHV0auzybR1JWqaZp9QTSDJr04rtzhRbnPS1xkouUmSc0BcW12ePhswZC+H8P7HfrOAOAMmzaW",
+	"tYE9YeEybAyylSnrCpjyzAEKpUEyoWW4EEeMkn1UWDAsoHMe0dPY0Bsj43wzb3i3+Nrj74B6zjD+BuOO",
+	"YmJeDOndPcx8pd2aOi/9W7s15j6yW5vm7wEA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

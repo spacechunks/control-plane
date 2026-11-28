@@ -56,6 +56,7 @@ type Error struct {
 // Job Async op
 type Job struct {
 	Error      *Error   `json:"error,omitempty"`
+	Id         string   `json:"id"`
 	ResourceId string   `json:"resourceId"`
 	State      JobState `json:"state"`
 }
@@ -348,14 +349,14 @@ func (sh *strictHandler) GetJob(w http.ResponseWriter, r *http.Request, id strin
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"rFNNj9MwEP0r1sDRJC3sKbc9ANoiPqTlxlbIiaetq8Rj7ElFVfm/o0m2oQ27ggM3Zz7evPcmc4KGukAe",
-	"PSeoThAxBfIJh49PxO+o9/ZtjBQl0JBn9CxPE0LrGsOOfLlP5CWWmh12Rl4vI26gghflb/RyzKZyRMs5",
-	"a7CYmuiCgEAFX3eoIv7oMTFaFTFRHxtUljApT6zwp0tcgDQ+YsmoiVyIFDCyG7l3mJLZojz5GBAqSByd",
-	"30LWj4HTbPxH0+ycx1cRjTV1iwoFWUmxVlhsC/UAB9M6O4j+PmQfoAA9H5A1iAwX0UL1bczqidB6qqd6",
-	"jw0LoRXVf/K5TUffKAqgZ9LwrPgfXNZw9vHOPulFYsP4N7AV1fdD3Vzb2H015Bl99+c56PtOWgN6Kxw0",
-	"xN778SWjW2S0oGFjXIuXcJO9WYPzGxrkOG4lt6Ja3X65Aw0HjGn077A0bdiZpRCggN4EBxW8KZbFQiw1",
-	"vBvcLPdUl+da+UjlydksqS0Ov7p4P+xcLIT3yLIufX0qrxeL/3YgAv/EeXz+IEpuFjfP9U+EyuvDHQ6m",
-	"7zoTjyP/pIwaNbDZJlmGyIZ1Flui6ZAxSvgETgaLVaDBmw6hAmfh8h/g2KO+EDZf1jrn/GsA",
+	"rFNNj9M8EP4r1rzv0SQt7Cm3PQDaIj6k5cZWyImftq4S29iTiqrKf0eTbLvb0hUcuDme8fM1mQM1oYvB",
+	"w3Om6kAJOQafMX58Cvwu9N6+TSkkuWiCZ3iWo4mxdY1hF3y5zcHLXW426Iyc/k9YUUX/lU/o5VTN5YQ2",
+	"DIMmi9wkFwWEKvq6gUr40SMzrErIoU8NlA3IygdW+OkyFyQPH7GE6iQuphCR2E3aO+Rs1pAj7yOooszJ",
+	"+TUN+vHicEH/0TQb5/EqwVhTt1AQZCXNWqFYF+qBdqZ1djT9faw+UEH6kmDQJDZcgqXq21TVJ0HLU3+o",
+	"t2hYBC1C/bue27z3jQqR9IU1HB3/RcqanL2awTHeu+vlzIbxJ45FqO/HvkvLztIR4ozpBe/3RzL4vpP3",
+	"Ed6KEE2p9346CX8LhkCvjGvxHO4UvRj2qzB6ctxKbRFqdfvljjTtkPKU7W5u2rgxcxEQIryJjip6U8yL",
+	"mcRteDMmXW5DXR575SOXB2cHKa0xroHMZfwfJEd6D5ZR6vM1ej2b/bPlEfgrq/P5gzi5md289P4kqDxf",
+	"6nGZ+q4zaT/pz8qoyQObdZZhiG1aDhJLMh0YSa4P5IRYoiJN3nSgapr704/AqYd+ZuxyWMthGH4NAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

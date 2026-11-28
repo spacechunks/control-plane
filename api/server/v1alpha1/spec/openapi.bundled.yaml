@@ -86,7 +86,6 @@ paths:
         required: true
         schema:
           type: string
-          format: uuid
     get:
       operationId: get_server
       summary: Get a server
@@ -138,9 +137,12 @@ components:
       type: object
       description: Async op
       required:
+        - id
         - state
         - resourceId
       properties:
+        id:
+          type: string
         state:
           $ref: '#/components/schemas/JobState'
         resourceId:
@@ -205,6 +207,9 @@ components:
         - error
     ServerNetwork:
       type: object
+      required:
+        - address
+        - port
       properties:
         address:
           type: string
@@ -235,8 +240,6 @@ components:
           type: object
           additionalProperties:
             type: string
-        availabilityZone:
-          type: string
     CreateServerRequest:
       type: object
       required:
@@ -254,8 +257,6 @@ components:
           type: object
           additionalProperties:
             type: string
-        availabilityZone:
-          type: string
     UpdateServerRequest:
       type: object
       properties:
@@ -269,6 +270,8 @@ components:
             type: string
     GetServerResponse:
       type: object
+      required:
+        - server
       properties:
         server:
           $ref: '#/components/schemas/Server'
@@ -278,7 +281,12 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Job'
+            required:
+              - job
+            type: object
+            properties:
+              job:
+                $ref: '#/components/schemas/Job'
     NotFoundError:
       description: The requested resource does not exist.
       content:
