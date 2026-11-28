@@ -2,8 +2,10 @@ package worker
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/riverqueue/river"
 	"github.com/spacechunks/control-plane/internal/service/server/job"
@@ -37,8 +39,33 @@ func NewDeleteMinigameServerWorker(
 }
 
 func (w DeleteMinigameServerWorker) Work(ctx context.Context, riverJob *river.Job[job.DeleteMinigameServer]) error {
+	err := w.doWork(ctx, riverJob)
+	if err != nil && riverJob.Attempt >= riverJob.MaxAttempts {
+		update := server.UpdateServerDBArgs{
+			ID:        riverJob.Args.ServerID,
+			State:     new(server.ServerStateError),
+			UpdatedAt: time.Now(),
+		}
+
+		if _, err := w.serverRepo.UpdateServer(ctx, update, nil); err != nil {
+			w.logger.ErrorContext(
+				ctx,
+				"error updating server state",
+				"server_id", riverJob.Args.ServerID,
+				"err", err,
+			)
+		}
+		return err
+	}
+	return err
+}
+
+func (w DeleteMinigameServerWorker) doWork(ctx context.Context, riverJob *river.Job[job.DeleteMinigameServer]) error {
 	serv, err := w.serverRepo.ServerByID(ctx, riverJob.Args.ServerID)
 	if err != nil {
+		if errors.Is(err, server.ErrServerNotFound) {
+			return river.JobCancel(server.ErrServerNotFound)
+		}
 		return fmt.Errorf("server by id: %w", err)
 	}
 
