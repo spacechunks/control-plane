@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"time"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -17,7 +18,7 @@ type Service interface {
 	// the context is done or the container exists.
 	TailLogs(ctx context.Context, podName string, containerName string) (io.ReadCloser, error)
 	PodByLabels(ctx context.Context, l map[string]string) (*corev1.PodList, error)
-	CreateJob(ctx context.Context, name string, image string, labels map[string]string) error
+	CreateJob(ctx context.Context, args CreateJobArgs) error
 	CreateNodePortService(
 		ctx context.Context,
 		name string,
@@ -30,6 +31,16 @@ type Service interface {
 }
 
 var _ Service = (*Client)(nil)
+
+type CreateJobArgs struct {
+	Name                         string
+	Image                        string
+	Labels                       map[string]string
+	ServiceAccountName           string
+	MCMgmtToken                  string
+	MCMgmtEndpoint               string
+	ServerMonPlayerCheckInterval time.Duration
+}
 
 type Client struct {
 	clientset           *kubernetes.Clientset
@@ -112,14 +123,9 @@ func (c Client) PodByLabels(ctx context.Context, l map[string]string) (*corev1.P
 	return list, nil
 }
 
-func (c Client) CreateJob(
-	ctx context.Context,
-	name string,
-	image string,
-	labels map[string]string,
-) error {
+func (c Client) CreateJob(ctx context.Context, args CreateJobArgs) error {
 	jobs, err := c.clientset.BatchV1().Jobs(c.namespace).List(ctx, metav1.ListOptions{
-		LabelSelector: k8slabels.SelectorFromSet(labels).String(),
+		LabelSelector: k8slabels.SelectorFromSet(args.Labels).String(),
 	})
 	if err != nil {
 		return fmt.Errorf("list jobs: %w", err)
@@ -131,17 +137,21 @@ func (c Client) CreateJob(
 	}
 
 	spec := &batchv1.Job{
-		Name:      name,
+		Name:      args.Name,
 		Namespace: c.namespace,
-		Labels:    labels,
+		Labels:    args.Labels,
 		Spec: batchv1.JobSpec{
 			BackoffLimit: new(int32(0)),
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{
-					Labels: labels,
-					Name:   name,
+					Labels: args.Labels,
 				},
 				Spec: corev1.PodSpec{
+					ServiceAccountName: args.ServiceAccountName,
+					// we want to make sure that only the server mon container has
+					// access to the service account token. the minecraft server
+					// container must not have access.
+					AutomountServiceAccountToken: new(false),
 					ImagePullSecrets: []corev1.LocalObjectReference{
 						{
 							Name: c.imagePullSecretName,
@@ -150,7 +160,69 @@ func (c Client) CreateJob(
 					Containers: []corev1.Container{
 						{
 							Name:  "mc",
-							Image: image,
+							Image: args.Image,
+						},
+						{
+							Name:  "servermon",
+							Image: "ghcr.io/spacechunks/servermon:0f7aac47da54c54eec4a33bb5d5fd56415423897",
+							VolumeMounts: []corev1.VolumeMount{
+								{
+									Name:      "sa-token",
+									MountPath: "/var/run/secrets/kubernetes.io/serviceaccount",
+									ReadOnly:  true,
+								},
+							},
+							Env: []corev1.EnvVar{
+								{
+									Name:  "SERVERMON_MC_MGMT_TOKEN",
+									Value: args.MCMgmtToken,
+								},
+								{
+									Name:  "SERVERMON_MC_MGMT_ENDPOINT",
+									Value: args.MCMgmtEndpoint,
+								},
+								{
+									Name:  "SERVERMON_PLAYER_COUNT_CHECK_INTERVAL",
+									Value: args.ServerMonPlayerCheckInterval.String(),
+								},
+								{
+									Name: "POD_NAME",
+									ValueFrom: &corev1.EnvVarSource{
+										FieldRef: &corev1.ObjectFieldSelector{FieldPath: "metadata.name"},
+									},
+								},
+								{
+									Name: "POD_NAMESPACE",
+									ValueFrom: &corev1.EnvVarSource{
+										FieldRef: &corev1.ObjectFieldSelector{FieldPath: "metadata.namespace"},
+									},
+								},
+							},
+						},
+					},
+					Volumes: []corev1.Volume{
+						{
+							Name: "sa-token",
+							Projected: &corev1.ProjectedVolumeSource{
+								Sources: []corev1.VolumeProjection{
+									{
+										ServiceAccountToken: &corev1.ServiceAccountTokenProjection{
+											Path: "token",
+										},
+									},
+									{
+										ConfigMap: &corev1.ConfigMapProjection{
+											Name: "kube-root-ca.crt",
+											Items: []corev1.KeyToPath{
+												{
+													Key:  "ca.crt",
+													Path: "ca.crt",
+												},
+											},
+										},
+									},
+								},
+							},
 						},
 					},
 					RestartPolicy: corev1.RestartPolicyNever,

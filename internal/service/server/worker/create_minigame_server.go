@@ -18,13 +18,15 @@ import (
 
 type CreateMinigameServerWorker struct {
 	river.WorkerDefaults[job.CreateMinigameServer]
-	logger              *slog.Logger
-	serverRepo          server.Repository
-	logTailTimeout      time.Duration
-	podPollTimeout      time.Duration
-	clusterSet          kube.ClusterSet
-	namespace           string
-	imagePullSecretName string
+	logger                       *slog.Logger
+	serverRepo                   server.Repository
+	logTailTimeout               time.Duration
+	podPollTimeout               time.Duration
+	clusterSet                   kube.ClusterSet
+	namespace                    string
+	imagePullSecretName          string
+	serverMonServiceAccountName  string
+	serverMonPlayerCheckInterval time.Duration
 }
 
 func NewCreateMinigameServerWorker(
@@ -35,15 +37,19 @@ func NewCreateMinigameServerWorker(
 	clusterSet kube.ClusterSet,
 	namespace string,
 	imagePullSecretName string,
+	serverMonServiceAccountName string,
+	serverMonPlayerCheckInterval time.Duration,
 ) *CreateMinigameServerWorker {
 	return &CreateMinigameServerWorker{
-		logger:              logger,
-		serverRepo:          serverRepo,
-		logTailTimeout:      logTailTimeout,
-		podPollTimeout:      podPollTimeout,
-		clusterSet:          clusterSet,
-		namespace:           namespace,
-		imagePullSecretName: imagePullSecretName,
+		logger:                       logger,
+		serverRepo:                   serverRepo,
+		logTailTimeout:               logTailTimeout,
+		podPollTimeout:               podPollTimeout,
+		clusterSet:                   clusterSet,
+		namespace:                    namespace,
+		imagePullSecretName:          imagePullSecretName,
+		serverMonServiceAccountName:  serverMonServiceAccountName,
+		serverMonPlayerCheckInterval: serverMonPlayerCheckInterval,
 	}
 }
 
@@ -95,7 +101,18 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 
 	kubeSvc := kube.NewClient(clientset, w.namespace, w.imagePullSecretName)
 
-	if err := kubeSvc.CreateJob(ctx, serv.ID, serv.ImageURL, labels); err != nil {
+	createJobArgs := kube.CreateJobArgs{
+		Name:               serv.Name,
+		Image:              serv.ImageURL,
+		Labels:             labels,
+		ServiceAccountName: w.serverMonServiceAccountName,
+		// FIXME: at some point these should be dynamically retrieved.
+		MCMgmtToken:                  "Q7fL9x2aVbW4nK8tYp3ZcR6mH1sJd5uE0qTgA8wB",
+		MCMgmtEndpoint:               "ws://localhost:26656",
+		ServerMonPlayerCheckInterval: w.serverMonPlayerCheckInterval,
+	}
+
+	if err := kubeSvc.CreateJob(ctx, createJobArgs); err != nil {
 		return fmt.Errorf("create job: %w", err)
 	}
 
@@ -120,6 +137,26 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 		}
 
 		pod = pods.Items[0]
+
+		// container statuses are not instantly available,
+		// so backoff until they are.
+		if len(pod.Status.ContainerStatuses) == 0 {
+			return fmt.Errorf("no container statuses")
+		}
+
+		for _, cs := range pod.Status.ContainerStatuses {
+			if cs.Ready {
+				continue
+			}
+			w.logger.DebugContext(
+				ctx,
+				"container not ready",
+				"pod_name", pod.Name,
+				"container_name", cs.Name,
+			)
+			return fmt.Errorf("container not %s ready", cs.Name)
+		}
+
 		return nil
 	})
 	if err != nil {

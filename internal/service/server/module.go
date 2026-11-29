@@ -19,12 +19,14 @@ import (
 )
 
 type Config struct {
-	DBURL               string          `env:"DB_URL,required"`
-	Namespace           string          `env:"NAMESPACE,required"`
-	Clusters            kube.ClusterSet `env:"CLUSTERS,required"`
-	QueueConfig         queue.Config    `envPrefix:"QUEUE_CONFIG_"`
-	MaxServerWorkers    int             `env:"MAX_SERVER_WORKERS,required"`
-	ImagePullSecretName string          `env:"IMAGE_PULL_SECRET_NAME"`
+	DBURL                  string          `env:"DB_URL,required"`
+	Namespace              string          `env:"NAMESPACE,required"`
+	Clusters               kube.ClusterSet `env:"CLUSTERS,required"`
+	QueueConfig            queue.Config    `envPrefix:"QUEUE_CONFIG_"`
+	MaxServerWorkers       int             `env:"MAX_SERVER_WORKERS,required"`
+	ImagePullSecretName    string          `env:"IMAGE_PULL_SECRET_NAME"`
+	MonServiceAccountName  string          `env:"MON_SERVICE_ACCOUNT_NAME,required"`
+	MonPlayerCheckInterval time.Duration   `env:"MON_PLAYER_CHECK_INTERVAL,required"`
 }
 
 var (
@@ -60,6 +62,8 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 			cfg.Clusters,
 			cfg.Namespace,
 			cfg.ImagePullSecretName,
+			cfg.MonServiceAccountName,
+			cfg.MonPlayerCheckInterval,
 		)
 
 		deleteMinigame = worker.NewDeleteMinigameServerWorker(

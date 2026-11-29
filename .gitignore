@@ -2,3 +2,4 @@
 .DS_Store
 cmd/test/
 dev/clusterset_testdata.json
+pull-secret.yaml
