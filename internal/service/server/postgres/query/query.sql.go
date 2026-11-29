@@ -61,6 +61,43 @@ func (q *Queries) BestCluster(ctx context.Context) (BestClusterRow, error) {
 	return i, err
 }
 
+const createJob = `-- name: CreateJob :exec
+
+INSERT INTO job
+    (id, project_id, resource_id, state, error, created_at, updated_at)
+VALUES
+    ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type CreateJobParams struct {
+	ID         string
+	ProjectID  string
+	ResourceID string
+	State      JobState
+	Error      []byte
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+// JOB
+//
+//	INSERT INTO job
+//	    (id, project_id, resource_id, state, error, created_at, updated_at)
+//	VALUES
+//	    ($1, $2, $3, $4, $5, $6, $7)
+func (q *Queries) CreateJob(ctx context.Context, arg CreateJobParams) error {
+	_, err := q.db.Exec(ctx, createJob,
+		arg.ID,
+		arg.ProjectID,
+		arg.ResourceID,
+		arg.State,
+		arg.Error,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
 const createServer = `-- name: CreateServer :exec
 
 INSERT INTO server
@@ -118,6 +155,35 @@ func (q *Queries) DeleteServer(ctx context.Context, id string) error {
 	return err
 }
 
+const jobByID = `-- name: JobByID :one
+SELECT id, project_id, resource_id, state, error, created_at, updated_at FROM job
+WHERE id = $1 AND project_id = $2
+`
+
+type JobByIDParams struct {
+	ID        string
+	ProjectID string
+}
+
+// JobByID
+//
+//	SELECT id, project_id, resource_id, state, error, created_at, updated_at FROM job
+//	WHERE id = $1 AND project_id = $2
+func (q *Queries) JobByID(ctx context.Context, arg JobByIDParams) (Job, error) {
+	row := q.db.QueryRow(ctx, jobByID, arg.ID, arg.ProjectID)
+	var i Job
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.ResourceID,
+		&i.State,
+		&i.Error,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const serverByID = `-- name: ServerByID :one
 SELECT
     server.id, server.type, server.name, server.state, server.labels, server.address, server.port, server.image_url, server.cluster_id, server.created_at, server.updated_at,
@@ -163,6 +229,41 @@ func (q *Queries) ServerByID(ctx context.Context, id string) (ServerByIDRow, err
 		&i.Cluster.UpdatedAt,
 	)
 	return i, err
+}
+
+const updateJob = `-- name: UpdateJob :execrows
+UPDATE job SET
+    state = $1,
+    error = $2,
+    updated_at = $3
+WHERE id = $4
+`
+
+type UpdateJobParams struct {
+	State     JobState
+	Error     []byte
+	UpdatedAt time.Time
+	ID        string
+}
+
+// UpdateJob
+//
+//	UPDATE job SET
+//	    state = $1,
+//	    error = $2,
+//	    updated_at = $3
+//	WHERE id = $4
+func (q *Queries) UpdateJob(ctx context.Context, arg UpdateJobParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateJob,
+		arg.State,
+		arg.Error,
+		arg.UpdatedAt,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const updateServer = `-- name: UpdateServer :exec
