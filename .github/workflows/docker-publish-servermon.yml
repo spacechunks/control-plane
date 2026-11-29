@@ -30,5 +30,6 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
+          file: ./build/servermon.dockerfile
           push: true
-          tags: ghcr.io/spacechunks/control-plane:${{ github.sha }}
+          tags: ghcr.io/spacechunks/servermon:${{ github.sha }}
