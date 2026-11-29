@@ -27,6 +27,7 @@ type CreateMinigameServerWorker struct {
 	imagePullSecretName          string
 	serverMonServiceAccountName  string
 	serverMonPlayerCheckInterval time.Duration
+	serverMonImage               string
 }
 
 func NewCreateMinigameServerWorker(
@@ -39,6 +40,7 @@ func NewCreateMinigameServerWorker(
 	imagePullSecretName string,
 	serverMonServiceAccountName string,
 	serverMonPlayerCheckInterval time.Duration,
+	serverMonImage string,
 ) *CreateMinigameServerWorker {
 	return &CreateMinigameServerWorker{
 		logger:                       logger,
@@ -50,6 +52,7 @@ func NewCreateMinigameServerWorker(
 		imagePullSecretName:          imagePullSecretName,
 		serverMonServiceAccountName:  serverMonServiceAccountName,
 		serverMonPlayerCheckInterval: serverMonPlayerCheckInterval,
+		serverMonImage:               serverMonImage,
 	}
 }
 
@@ -110,6 +113,7 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 		MCMgmtToken:                  "Q7fL9x2aVbW4nK8tYp3ZcR6mH1sJd5uE0qTgA8wB",
 		MCMgmtEndpoint:               "ws://localhost:26656",
 		ServerMonPlayerCheckInterval: w.serverMonPlayerCheckInterval,
+		ServerMonImage:               w.serverMonImage,
 	}
 
 	if err := kubeSvc.CreateJob(ctx, createJobArgs); err != nil {

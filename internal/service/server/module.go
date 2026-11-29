@@ -27,6 +27,7 @@ type Config struct {
 	ImagePullSecretName    string          `env:"IMAGE_PULL_SECRET_NAME"`
 	MonServiceAccountName  string          `env:"MON_SERVICE_ACCOUNT_NAME,required"`
 	MonPlayerCheckInterval time.Duration   `env:"MON_PLAYER_CHECK_INTERVAL,required"`
+	MonImage               string          `env:"MON_IMAGE,required"`
 }
 
 var (
@@ -64,6 +65,7 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 			cfg.ImagePullSecretName,
 			cfg.MonServiceAccountName,
 			cfg.MonPlayerCheckInterval,
+			cfg.MonImage,
 		)
 
 		deleteMinigame = worker.NewDeleteMinigameServerWorker(

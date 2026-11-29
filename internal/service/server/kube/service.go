@@ -40,6 +40,7 @@ type CreateJobArgs struct {
 	MCMgmtToken                  string
 	MCMgmtEndpoint               string
 	ServerMonPlayerCheckInterval time.Duration
+	ServerMonImage               string
 }
 
 type Client struct {
@@ -164,7 +165,7 @@ func (c Client) CreateJob(ctx context.Context, args CreateJobArgs) error {
 						},
 						{
 							Name:  "servermon",
-							Image: "ghcr.io/spacechunks/servermon:0f7aac47da54c54eec4a33bb5d5fd56415423897",
+							Image: args.ServerMonImage,
 							VolumeMounts: []corev1.VolumeMount{
 								{
 									Name:      "sa-token",

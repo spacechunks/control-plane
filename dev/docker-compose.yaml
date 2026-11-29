@@ -12,6 +12,7 @@ services:
       SERVER_IMAGE_PULL_SECRET_NAME: registry-pull
       SERVER_MON_PLAYER_CHECK_INTERVAL: 2m
       SERVER_MON_SERVICE_ACCOUNT_NAME: servermon
+      SERVER_MON_IMAGE: ghcr.io/spacechunks/servermon:e64811d1a84190c50936f2eb5a7ce0ee0e3a0d98
     ports:
       - "8080:8080"
     networks:
