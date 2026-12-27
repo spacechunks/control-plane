@@ -17,6 +17,7 @@ import (
 	orascredentials "github.com/oras-project/oras-go/v3/registry/remote/credentials"
 	"github.com/riverqueue/river"
 	"github.com/spacechunks/control-plane/internal/queue"
+	"github.com/spacechunks/control-plane/internal/service/job/job"
 	endpointv1alpha1 "github.com/spacechunks/control-plane/internal/service/server/endpoint/v1alpha1"
 	"github.com/spacechunks/control-plane/internal/service/server/image"
 	"github.com/spacechunks/control-plane/internal/service/server/kube"
@@ -54,7 +55,13 @@ var (
 	lis *server.PodDeletionListener
 )
 
-func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Config) error {
+func Init(
+	ctx context.Context,
+	logger *slog.Logger,
+	mux *http.ServeMux,
+	jobService job.Service,
+	cfg Config,
+) error {
 	pgxCfg, err := pgxpool.ParseConfig(cfg.DBURL)
 	if err != nil {
 		return fmt.Errorf("parse db config: %w", err)
@@ -102,10 +109,13 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 	var (
 		pg = postgres.NewDB(logger.With("module", "server-postgres"), pool)
 		qs = map[string]river.QueueConfig{
-			"minigame_server_v1": {
+			"create_minigame_server_v1": {
 				MaxWorkers: cfg.MaxServerWorkers,
 			},
-			"image_v1": {
+			"delete_minigame_server_v1": {
+				MaxWorkers: cfg.MaxServerWorkers,
+			},
+			"push_image_v1": {
 				MaxWorkers: cfg.MaxImageWorkers,
 			},
 		}
@@ -114,6 +124,7 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 		createMinigame = worker.NewCreateMinigameServerWorker(
 			logger.With("component", "create-minigame-server-worker"),
 			pg,
+			jobService,
 			5*time.Minute, // TODO: configurable
 			5*time.Minute, // TODO: configurable
 			cfg.Clusters,
@@ -127,6 +138,7 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 		deleteMinigame = worker.NewDeleteMinigameServerWorker(
 			logger.With("component", "delete-minigame-server-worker"),
 			pg,
+			jobService,
 			cfg.Clusters,
 			cfg.Namespace,
 			cfg.ImagePullSecretName,
@@ -174,6 +186,7 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 			cfg.Clusters,
 			cfg.Namespace,
 			q,
+			jobService,
 		)
 
 		imgService = image.NewService(

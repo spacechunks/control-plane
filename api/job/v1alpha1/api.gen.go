@@ -19,6 +19,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Defines values for JobState.
@@ -69,9 +70,9 @@ type NotFoundError = Error
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// GetJob Gets a Job
-	// (GET /job/v1alpha1/jobs/{id})
-	GetJob(w http.ResponseWriter, r *http.Request, id string)
+	// GetJob Get a job
+	// (GET /job/v1alpha1/projects/{projectId}/jobs/{jobId})
+	GetJob(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, jobId openapi_types.UUID)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -89,17 +90,26 @@ func (siw *ServerInterfaceWrapper) GetJob(w http.ResponseWriter, r *http.Request
 	var err error
 	_ = err
 
-	// ------------- Path parameter "id" -------------
-	var id string
+	// ------------- Path parameter "projectId" -------------
+	var projectId openapi_types.UUID
 
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
 	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
 		return
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetJob(w, r, id)
+		siw.Handler.GetJob(w, r, projectId, jobId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -229,7 +239,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/job/v1alpha1/jobs/{id}", wrapper.GetJob)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/job/v1alpha1/projects/{projectId}/jobs/{jobId}", wrapper.GetJob)
 
 	return m
 }
@@ -237,14 +247,18 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 type NotFoundErrorJSONResponse Error
 
 type GetJobRequestObject struct {
-	Id string `json:"id"`
+	ProjectId openapi_types.UUID `json:"projectId"`
+	JobId     openapi_types.UUID `json:"jobId"`
 }
 
 type GetJobResponseObject interface {
 	VisitGetJobResponse(w http.ResponseWriter) error
 }
 
-type GetJob200JSONResponse Job
+type GetJob200JSONResponse struct {
+	// Job Async op
+	Job Job `json:"job"`
+}
 
 func (response GetJob200JSONResponse) VisitGetJobResponse(w http.ResponseWriter) error {
 
@@ -274,8 +288,8 @@ func (response GetJob404JSONResponse) VisitGetJobResponse(w http.ResponseWriter)
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
-	// GetJob Gets a Job
-	// (GET /job/v1alpha1/jobs/{id})
+	// GetJob Get a job
+	// (GET /job/v1alpha1/projects/{projectId}/jobs/{jobId})
 	GetJob(ctx context.Context, request GetJobRequestObject) (GetJobResponseObject, error)
 }
 
@@ -319,10 +333,11 @@ type strictHandler struct {
 }
 
 // GetJob operation middleware
-func (sh *strictHandler) GetJob(w http.ResponseWriter, r *http.Request, id string) {
+func (sh *strictHandler) GetJob(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, jobId openapi_types.UUID) {
 	var request GetJobRequestObject
 
-	request.Id = id
+	request.ProjectId = projectId
+	request.JobId = jobId
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetJob(ctx, request.(GetJobRequestObject))
@@ -349,14 +364,15 @@ func (sh *strictHandler) GetJob(w http.ResponseWriter, r *http.Request, id strin
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"rFNNj9M8EP4r1rzv0SQt7Cm3PQDaIj6k5cZWyImftq4S29iTiqrKf0eTbLvb0hUcuDme8fM1mQM1oYvB",
-	"w3Om6kAJOQafMX58Cvwu9N6+TSkkuWiCZ3iWo4mxdY1hF3y5zcHLXW426Iyc/k9YUUX/lU/o5VTN5YQ2",
-	"DIMmi9wkFwWEKvq6gUr40SMzrErIoU8NlA3IygdW+OkyFyQPH7GE6iQuphCR2E3aO+Rs1pAj7yOooszJ",
-	"+TUN+vHicEH/0TQb5/EqwVhTt1AQZCXNWqFYF+qBdqZ1djT9faw+UEH6kmDQJDZcgqXq21TVJ0HLU3+o",
-	"t2hYBC1C/bue27z3jQqR9IU1HB3/RcqanL2awTHeu+vlzIbxJ45FqO/HvkvLztIR4ozpBe/3RzL4vpP3",
-	"Ed6KEE2p9346CX8LhkCvjGvxHO4UvRj2qzB6ctxKbRFqdfvljjTtkPKU7W5u2rgxcxEQIryJjip6U8yL",
-	"mcRteDMmXW5DXR575SOXB2cHKa0xroHMZfwfJEd6D5ZR6vM1ej2b/bPlEfgrq/P5gzi5md289P4kqDxf",
-	"6nGZ+q4zaT/pz8qoyQObdZZhiG1aDhJLMh0YSa4P5IRYoiJN3nSgapr704/AqYd+ZuxyWMthGH4NAA==",
+	"pFRNj9MwEP0r1sDRJC3sKbc9AGoRH9JyYyvkxNPWUeIxtlNRRfnvaJw29GvFor1NPOM3773xpIeKWkcW",
+	"bQxQ9OAxOLIB08cXih+os/q99+T5oCIb0UYOlXONqVQ0ZPM6kOWzUG2xVRy99riGAl7lf9HzMRvyEW0Y",
+	"BgkaQ+WNYxAo4PsWhcdfHYaIWngM1PkKhSYMwlIU+NuEmAFfPGBxq4mc8+TQRzNybzEEtUEO494hFBCi",
+	"N3YDgzwc9BftP6tqayy+8ai0KhsUyMiCi6XAbJOJR9ipxugk+mfKPkIG8rLBIIFlGI8aih9jVk6EVlM9",
+	"lTVWkQktqbzmcx/2thLkQF5Iw6PiZ7gsweibHhztXdxOh6gi/qvHksqHVHcp2Wg4Qpx1ekL7w7EZ2q7l",
+	"+w6tZiISfGftGHH/BiMy9FqZBk/hJutZsF1T0mRiw7klleL+2wIk7NCH0dvdXDVuq+ZMgBxa5QwU8C6b",
+	"ZzO2W8VtcjqvqcyPtbnzxKRD3h+ihR64IuR9TeVCD3xlg2k9eF7pnbC/8BEjj1ier9fb2ey/lur8FdRU",
+	"PmM+V6Pha9djuF7Gr5/Ym7vZ3VNNJin5+W8irWfXtsrvR+VCiTqJj2oTDhQCrAb22asWI3o+7sFwX/Ye",
+	"JFjVMr/JaDhVEX2H8sSYNflWRSig69LLu9rHm9hpZi/CXQ3D8GcA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

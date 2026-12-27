@@ -14,6 +14,10 @@ dbgen-server: MIGRATIONS_DIR = ./internal/service/server/postgres/migrations
 dbgen-server: SCHEMA_FILE = ./internal/service/server/postgres/schema.sql
 dbgen-server: dbschema sqlc
 
+dbgen-job: MIGRATIONS_DIR = ./internal/service/job/postgres/migrations
+dbgen-job: SCHEMA_FILE = ./internal/service/job/postgres/schema.sql
+dbgen-job: dbschema sqlc
+
 .PHONY: sqlc
 sqlc:
 	@sqlc generate
@@ -60,6 +64,9 @@ start-dev:
 	@docker compose -f dev/docker-compose.yaml up db -d
 	@docker compose -f dev/docker-compose.yaml up s3 -d
 	@dbmate --url postgres://app:secret@localhost:5432/server_service?sslmode=disable wait
+
+	# JOB SERVICE DB INIT
+	@docker compose -f dev/docker-compose.yaml exec -T db psql -U app -d postgres -c 'CREATE DATABASE job_service'
 
 	# SERVER SERVICE DB INIT
 	@docker compose -f dev/docker-compose.yaml exec -T db psql -U app -d postgres -c 'CREATE DATABASE server_service'

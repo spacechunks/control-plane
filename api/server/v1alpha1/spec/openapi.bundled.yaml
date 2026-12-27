@@ -45,7 +45,14 @@ paths:
                 $ref: '#/components/schemas/Flavor'
         '404':
           $ref: '#/components/responses/NotFoundError'
-  /server/v1alpha1/minigame-servers:
+  /server/v1alpha1/projects/{projectId}/minigame-servers:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
     get:
       operationId: list_minigame_servers
       summary: List minigame servers
@@ -79,8 +86,14 @@ paths:
       responses:
         '202':
           $ref: '#/components/responses/JobCreateResponse'
-  /server/v1alpha1/minigame-servers/{id}:
+  /server/v1alpha1/projects/{projectId}/minigame-servers/{id}:
     parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       - name: id
         in: path
         required: true
@@ -415,13 +428,13 @@ components:
           type: integer
   responses:
     JobCreateResponse:
-      description: The requested resource does not exist.
+      description: The job tracking the requested operation.
       content:
         application/json:
           schema:
+            type: object
             required:
               - job
-            type: object
             properties:
               job:
                 $ref: '#/components/schemas/Job'

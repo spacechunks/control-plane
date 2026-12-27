@@ -1,14 +1,21 @@
 paths:
-  /job/v1alpha1/jobs/{id}:
+  /job/v1alpha1/projects/{projectId}/jobs/{jobId}:
     parameters:
-      - name: id
+      - name: projectId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
     get:
       operationId: get_job
-      summary: Gets a Job
+      summary: Get a job
       tags:
         - jobs
       responses:
@@ -17,6 +24,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
+                type: object
+                required: [job]
+                properties:
+                  job:
+                    $ref: '#/components/schemas/Job'
         '404':
           $ref: '#/components/responses/NotFoundError'

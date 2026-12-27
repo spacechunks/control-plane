@@ -3,16 +3,23 @@ info:
   title: Job API
   version: v1alpha1
 paths:
-  /job/v1alpha1/jobs/{id}:
+  /job/v1alpha1/projects/{projectId}/jobs/{jobId}:
     parameters:
-      - name: id
+      - name: projectId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
     get:
       operationId: get_job
-      summary: Gets a Job
+      summary: Get a job
       tags:
         - jobs
       responses:
@@ -21,7 +28,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
+                type: object
+                required:
+                  - job
+                properties:
+                  job:
+                    $ref: '#/components/schemas/Job'
         '404':
           $ref: '#/components/responses/NotFoundError'
 components:
@@ -67,14 +79,32 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-    JobCreateResponse:
-      description: The requested resource does not exist.
+    BadRequestError:
+      description: The request is invalid.
       content:
         application/json:
           schema:
+            $ref: '#/components/schemas/Error'
+    ConflictError:
+      description: The request conflicts with the current state of the resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalServerError:
+      description: An internal error occurred. If this keeps happening message support.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    JobCreateResponse:
+      description: The job tracking the requested operation.
+      content:
+        application/json:
+          schema:
+            type: object
             required:
               - job
-            type: object
             properties:
               job:
                 $ref: '#/components/schemas/Job'

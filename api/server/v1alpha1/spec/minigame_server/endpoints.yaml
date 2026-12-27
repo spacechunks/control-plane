@@ -1,5 +1,12 @@
 paths:
-  /server/v1alpha1/minigame-servers:
+  /server/v1alpha1/projects/{projectId}/minigame-servers:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
     get:
       operationId: list_minigame_servers
       summary: List minigame servers
@@ -32,8 +39,14 @@ paths:
       responses:
         '202':
           $ref: '#/components/responses/JobCreateResponse'
-  /server/v1alpha1/minigame-servers/{id}:
+  /server/v1alpha1/projects/{projectId}/minigame-servers/{id}:
     parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       - name: id
         in: path
         required: true

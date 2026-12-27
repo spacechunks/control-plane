@@ -3,7 +3,6 @@ package v1alpha1
 import (
 	"context"
 	"fmt"
-	"uuid"
 
 	serverv1alpha1 "github.com/spacechunks/control-plane/api/server/v1alpha1"
 	"github.com/spacechunks/control-plane/internal/ptr"
@@ -21,37 +20,33 @@ func (s Handler) CreateMinigameServer(
 	req serverv1alpha1.CreateMinigameServerRequestObject,
 ) (serverv1alpha1.CreateMinigameServerResponseObject, error) {
 	args := server.CreateMinigameServerArgs{
-		Name:   req.Body.Name,
-		Labels: ptr.Deref(req.Body.Labels),
-		Image:  req.Body.FlavorId,
+		ProjectID: req.ProjectId.String(),
+		Name:      req.Body.Name,
+		Labels:    ptr.Deref(req.Body.Labels),
+		Image:     req.Body.FlavorId,
 	}
 
-	serv, err := s.serverService.CreateMinigameServer(ctx, args)
+	_, j, err := s.serverService.CreateMinigameServer(ctx, args)
 	if err != nil {
 		return nil, fmt.Errorf("minigame server: %w", err)
 	}
 
 	return serverv1alpha1.CreateMinigameServer202JSONResponse{
-		Job: serverv1alpha1.Job{
-			Id:         uuid.NewV7().String(),
-			ResourceId: serv.ID,
-			State:      serverv1alpha1.JobStateRunning,
-		},
+		Job: codec.JobToTransport(j),
 	}, nil
 }
 
 func (s Handler) DeleteMinigameServer(ctx context.Context, req serverv1alpha1.DeleteMinigameServerRequestObject) (serverv1alpha1.DeleteMinigameServerResponseObject, error) {
-	serv, err := s.serverService.DeleteMinigameServer(ctx, req.Id)
+	_, j, err := s.serverService.DeleteMinigameServer(ctx, server.DeleteMinigameServerArgs{
+		ProjectID: req.ProjectId.String(),
+		ID:        req.Id,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("minigame server: %w", err)
 	}
 
 	return serverv1alpha1.DeleteMinigameServer202JSONResponse{
-		Job: serverv1alpha1.Job{
-			Id:         uuid.NewV7().String(),
-			ResourceId: serv.ID,
-			State:      serverv1alpha1.JobStateRunning,
-		},
+		Job: codec.JobToTransport(*j),
 	}, nil
 }
 
