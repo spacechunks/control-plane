@@ -1,4 +1,5 @@
 DATABASE_URL := postgres://postgres:test@localhost:5432/postgres?sslmode=disable
+KIND_CLUSTER_NAME := control-plane-test
 CRIO_VERSION := v1.36
 NODE_IMAGE := kindnode/crio:$(CRIO_VERSION)
 MC_VERSION  ?= 26.3
@@ -50,7 +51,6 @@ api-spec:
 	@scripts/yaml-merge.sh $(FILE)
 	@npx --yes @redocly/cli bundle $(shell dirname $(FILE))/spec/openapi.bundled.yaml -o $(shell dirname $(FILE))/spec/openapi.bundled.yaml
 
-KIND_CLUSTER_NAME := control-plane-test
 
 .PHONY: create-cluster
 create-cluster:
@@ -80,7 +80,7 @@ dev-start:
 
 .PHONY: dev-create-image
 dev-create-image: $(PAPER_JAR)
-	@go run ./cmd/genociartifact -dir $(PAPER_ROOT) -out $(IMAGE_FILE) -tag latest -version $(MC_VERSION)
+	@go run ./cmd/genociartifact -dir $(PAPER_ROOT) -out $(IMAGE_FILE) -tag latest -version $(MC_VERSION) -cmd "java -h"
 	@./dev/upload-image.sh $(IMAGE_FILE)
 
 $(PAPER_JAR):
