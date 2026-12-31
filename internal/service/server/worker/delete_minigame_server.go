@@ -41,13 +41,20 @@ func NewDeleteMinigameServerWorker(
 func (w DeleteMinigameServerWorker) Work(ctx context.Context, riverJob *river.Job[job.DeleteMinigameServer]) error {
 	err := w.doWork(ctx, riverJob)
 	if err != nil && riverJob.Attempt >= riverJob.MaxAttempts {
+		// if job gets canceled because of running into a timeout the ctx will be canceled.
+		// reusing ctx and using it to make DB calls will not work. the ctx is already dead
+		// and no calls to the db will be made.
+		// use a new context derived from ctx that does not share the parent's timeout to avoid this.
+		dbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
+
 		update := server.UpdateMinigameServerDBArgs{
 			ID:        riverJob.Args.ServerID,
 			State:     new(server.ServerStateError),
 			UpdatedAt: time.Now(),
 		}
 
-		if _, err := w.serverRepo.UpdateMinigameServer(ctx, update, nil); err != nil {
+		if _, err := w.serverRepo.UpdateMinigameServer(dbCtx, update, nil); err != nil {
 			w.logger.ErrorContext(
 				ctx,
 				"error updating server state",

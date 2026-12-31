@@ -68,22 +68,31 @@ func (w PushImageWorker) Work(ctx context.Context, riverJob *river.Job[job.PushI
 
 	if err != nil && errors.Is(err, errInvalidImage) {
 		w.logger.ErrorContext(ctx, "image validation failed", "image_id", id, "err", err)
+		// if job gets canceled because of running into a timeout the ctx will be canceled.
+		// reusing ctx and using it to make DB calls will not work. the ctx is already dead
+		// and no calls to the db will be made.
+		// use a new context derived from ctx that does not share the parent's timeout to avoid this.
+		dbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
 
-		if _, err := w.s3Client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		if _, err := w.s3Client.DeleteObject(dbCtx, &s3.DeleteObjectInput{
 			Bucket: aws.String(w.s3Bucket),
 			Key:    aws.String("images/" + id),
 		}); err != nil && !isNotFound(err) {
 			return fmt.Errorf("delete object: %w", err)
 		}
 
-		if _, err := w.imgRepo.UpdateImage(ctx, args, nil); err != nil {
+		if _, err := w.imgRepo.UpdateImage(dbCtx, args, nil); err != nil {
 			w.logger.ErrorContext(ctx, "error updating image state", "image_id", id, "err", err)
 		}
 		return river.JobCancel(err)
 	}
 
 	if err != nil && riverJob.Attempt >= riverJob.MaxAttempts {
-		if _, err := w.imgRepo.UpdateImage(ctx, args, nil); err != nil {
+		dbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
+
+		if _, err := w.imgRepo.UpdateImage(dbCtx, args, nil); err != nil {
 			w.logger.ErrorContext(ctx, "error updating image state", "image_id", id, "err", err)
 		}
 	}
