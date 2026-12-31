@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -11,7 +12,6 @@ import (
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"github.com/klauspost/compress/zstd"
@@ -159,13 +159,7 @@ func (w PushImageWorker) push(ctx context.Context, id string, dst oras.Target) e
 		tarPath     = filepath.Join(tmpDir, "image.tar")
 	)
 
-	tm := transfermanager.New(w.s3Client)
-
-	if _, err := tm.DownloadFile(ctx, &transfermanager.DownloadFileInput{
-		Bucket:   aws.String(w.s3Bucket),
-		Key:      aws.String("images/" + id),
-		FilePath: archivePath,
-	}); err != nil {
+	if err := downloadObject(ctx, w.s3Client, w.s3Bucket, "images/"+id, archivePath); err != nil {
 		return fmt.Errorf("download object: %w", err)
 	}
 
@@ -193,6 +187,29 @@ func (w PushImageWorker) push(ctx context.Context, id string, dst oras.Target) e
 	tag := tags[0]
 
 	if _, err := oras.Copy(ctx, src, tag, dst, "latest", oras.DefaultCopyOptions); err != nil {
+		return fmt.Errorf("copy: %w", err)
+	}
+
+	return nil
+}
+
+func downloadObject(ctx context.Context, s3Client *s3.Client, bucket, key, destPath string) error {
+	out, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(bucket),
+		Key:    aws.String(key),
+	})
+	if err != nil {
+		return fmt.Errorf("get object: %w", err)
+	}
+	defer out.Body.Close()
+
+	f, err := os.Create(destPath)
+	if err != nil {
+		return fmt.Errorf("create file: %w", err)
+	}
+	defer f.Close()
+
+	if _, err := io.Copy(f, out.Body); err != nil {
 		return fmt.Errorf("copy: %w", err)
 	}
 
