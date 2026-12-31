@@ -23,21 +23,6 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
-// Defines values for CreateMinigameServerRequestType.
-const (
-	Minigame CreateMinigameServerRequestType = "minigame"
-)
-
-// Valid indicates whether the value is a known member of the CreateMinigameServerRequestType enum.
-func (e CreateMinigameServerRequestType) Valid() bool {
-	switch e {
-	case Minigame:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for FlavorArch.
 const (
 	Amd64 FlavorArch = "amd64"
@@ -50,6 +35,27 @@ func (e FlavorArch) Valid() bool {
 	case Amd64:
 		return true
 	case Arm64:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImageState.
+const (
+	ImageStateCreated       ImageState = "created"
+	ImageStateError         ImageState = "error"
+	ImageStateUploadPending ImageState = "upload_pending"
+)
+
+// Valid indicates whether the value is a known member of the ImageState enum.
+func (e ImageState) Valid() bool {
+	switch e {
+	case ImageStateCreated:
+		return true
+	case ImageStateError:
+		return true
+	case ImageStateUploadPending:
 		return true
 	default:
 		return false
@@ -112,8 +118,8 @@ func (e ServerState) Valid() bool {
 
 // CreateImageRequest defines model for CreateImageRequest.
 type CreateImageRequest struct {
-	Labels map[string]string `json:"labels"`
-	Name   string            `json:"name"`
+	Labels *map[string]string `json:"labels,omitempty"`
+	Name   string             `json:"name"`
 }
 
 // CreateImageResponse defines model for CreateImageResponse.
@@ -123,15 +129,11 @@ type CreateImageResponse struct {
 
 // CreateMinigameServerRequest defines model for CreateMinigameServerRequest.
 type CreateMinigameServerRequest struct {
-	FlavorId string                          `json:"flavorId"`
-	ImageId  string                          `json:"imageId"`
-	Labels   *map[string]string              `json:"labels,omitempty"`
-	Name     string                          `json:"name"`
-	Type     CreateMinigameServerRequestType `json:"type"`
+	FlavorId string             `json:"flavorId"`
+	ImageId  string             `json:"imageId"`
+	Labels   *map[string]string `json:"labels,omitempty"`
+	Name     string             `json:"name"`
 }
-
-// CreateMinigameServerRequestType defines model for CreateMinigameServerRequest.Type.
-type CreateMinigameServerRequestType string
 
 // Error defines model for Error.
 type Error struct {
@@ -172,8 +174,12 @@ type Image struct {
 	Id        string            `json:"id"`
 	Labels    map[string]string `json:"labels"`
 	Name      string            `json:"name"`
+	State     ImageState        `json:"state"`
 	UpdatedAt string            `json:"updatedAt"`
 }
+
+// ImageState defines model for ImageState.
+type ImageState string
 
 // Job Async op
 type Job struct {
@@ -1469,29 +1475,30 @@ func (sh *strictHandler) GetMinigameServer(w http.ResponseWriter, r *http.Reques
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"vA0feyp8JFRH6ArK8r8BAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

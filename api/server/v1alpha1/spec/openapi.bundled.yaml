@@ -321,15 +321,10 @@ components:
     CreateMinigameServerRequest:
       type: object
       required:
-        - type
         - name
         - flavorId
         - imageId
       properties:
-        type:
-          type: string
-          enum:
-            - minigame
         name:
           type: string
         flavorId:
@@ -351,7 +346,6 @@ components:
       type: object
       required:
         - name
-        - labels
       properties:
         name:
           type: string
@@ -373,12 +367,19 @@ components:
       properties:
         image:
           $ref: '#/components/schemas/Image'
+    ImageState:
+      type: string
+      enum:
+        - upload_pending
+        - created
+        - error
     Image:
       type: object
       required:
         - id
         - name
         - labels
+        - state
         - createdAt
         - updatedAt
       properties:
@@ -390,6 +391,8 @@ components:
           type: object
           additionalProperties:
             type: string
+        state:
+          $ref: '#/components/schemas/ImageState'
         createdAt:
           type: string
         updatedAt:

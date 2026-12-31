@@ -10,6 +10,7 @@ import (
 
 	serverv1alpha1 "github.com/spacechunks/control-plane/api/server/v1alpha1"
 	apierr "github.com/spacechunks/control-plane/internal/error"
+	"github.com/spacechunks/control-plane/internal/ptr"
 	"github.com/spacechunks/control-plane/internal/service/server/endpoint/v1alpha1/codec"
 	"github.com/spacechunks/control-plane/internal/service/server/image"
 )
@@ -22,7 +23,7 @@ func (s Handler) ListImages(ctx context.Context, req serverv1alpha1.ListImagesRe
 func (s Handler) CreateImage(ctx context.Context, req serverv1alpha1.CreateImageRequestObject) (serverv1alpha1.CreateImageResponseObject, error) {
 	args := image.CreateImageArgs{
 		Name:   req.Body.Name,
-		Labels: req.Body.Labels,
+		Labels: ptr.Deref(req.Body.Labels),
 	}
 
 	img, err := s.imageService.CreateImage(ctx, args)

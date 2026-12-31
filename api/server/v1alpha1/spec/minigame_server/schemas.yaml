@@ -33,15 +33,10 @@ components:
     CreateMinigameServerRequest:
       type: object
       required:
-        - type
         - name
         - flavorId
         - imageId
       properties:
-        type:
-          type: string
-          enum:
-            - minigame
         name:
           type: string
         flavorId:

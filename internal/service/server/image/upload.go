@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -27,7 +28,7 @@ const (
 	// maxUncompressed guards the decompression step against zip bombs.
 	// also stops people from uploading files larger than 1 GiB uncompressed.
 	// TODO: make configurable at some point.
-	maxUncompressed = 1 << 30 // 1 GiB
+	maxUncompressed = 1_000_000_000 // 1 GB
 
 	imageArtifactType = "application/vnd.chunks.cloud.image.v1"
 )
@@ -35,13 +36,22 @@ const (
 func (b Backend) SaveImage(ctx context.Context, id string, r io.Reader) error {
 	key := objectKey(id)
 
+	img, err := b.imgRepo.GetImage(ctx, id)
+	if err != nil {
+		return fmt.Errorf("get image: %w", err)
+	}
+
+	if img.State == StateCreated {
+		return ErrAlreadyUploaded
+	}
+
 	exists, err := b.objectExists(ctx, key)
 	if err != nil {
 		return fmt.Errorf("check existing object: %w", err)
 	}
 
 	if exists {
-		return ErrImageAlreadyExists
+		return ErrAlreadyUploaded
 	}
 
 	pr, pw := io.Pipe()
@@ -166,7 +176,8 @@ func validateArtifactType(ctx context.Context, logger *slog.Logger, r io.Reader)
 			return fmt.Errorf("tar next: %w", err)
 		}
 
-		if hdr.Name != "index.json" {
+		// some tars will not contain "index.json", but "./index.json"
+		if filepath.Clean(hdr.Name) != "index.json" {
 			continue
 		}
 

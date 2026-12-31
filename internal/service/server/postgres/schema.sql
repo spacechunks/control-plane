@@ -1,7 +1,7 @@
 \restrict dbmate
 
 -- Dumped from database version 17.2 (Debian 17.2-1.pgdg120+1)
--- Dumped by pg_dump version 18.6
+-- Dumped by pg_dump version 18.7
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -14,6 +14,17 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
+
+--
+-- Name: image_state; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.image_state AS ENUM (
+    'UPLOAD_PENDING',
+    'CREATED',
+    'ERROR'
+);
+
 
 --
 -- Name: server_state; Type: TYPE; Schema: public; Owner: -
@@ -58,7 +69,8 @@ CREATE TABLE public.image (
     uploaded_at timestamp with time zone,
     pushed_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    state public.image_state DEFAULT 'UPLOAD_PENDING'::public.image_state NOT NULL
 );
 
 
@@ -73,7 +85,6 @@ CREATE TABLE public.minigame_server (
     labels jsonb DEFAULT '{}'::jsonb NOT NULL,
     address text,
     port integer,
-    image_url text NOT NULL,
     cluster_id uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -153,4 +164,6 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261031125720'),
     ('20261219125801'),
     ('20261220162311'),
-    ('20261227141727');
+    ('20261227141727'),
+    ('20261231120000'),
+    ('20261231130000');

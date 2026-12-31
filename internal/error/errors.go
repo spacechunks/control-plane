@@ -11,6 +11,25 @@ type APIError struct {
 	StatusCode int    `json:"-"`
 }
 
+type ValidationError struct {
+	APIError
+	Fields []Field `json:"fields"`
+}
+
+type Field struct {
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+}
+
+func ValidationFailed(msg string, fields ...Field) *ValidationError {
+	return &ValidationError{
+		Type:       "bad_request",
+		Message:    msg,
+		StatusCode: http.StatusBadRequest,
+		Fields:     fields,
+	}
+}
+
 func BadRequest(msg string) *APIError {
 	return &APIError{
 		Type:       "bad_request",

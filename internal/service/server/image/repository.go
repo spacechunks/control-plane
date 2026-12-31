@@ -11,12 +11,14 @@ type CreateImageDBArgs struct {
 	ID        string
 	Name      string
 	Labels    map[string]string
+	State     State
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
 
 type UpdateImageArgs struct {
 	ID         string
+	State      *State
 	UploadedAt *time.Time
 	PushedAt   *time.Time
 	UpdatedAt  time.Time

@@ -21,9 +21,13 @@ import (
 	"github.com/oras-project/oras-go/v3/registry/remote"
 	"github.com/oras-project/oras-go/v3/registry/remote/errcode"
 	"github.com/riverqueue/river"
+	imagev1 "github.com/spacechunks/image/v1"
+
 	"github.com/spacechunks/control-plane/internal/service/server/image"
 	"github.com/spacechunks/control-plane/internal/service/server/job"
 )
+
+var errInvalidImage = fmt.Errorf("invalid image")
 
 type PushImageWorker struct {
 	river.WorkerDefaults[job.PushImage]
@@ -51,6 +55,43 @@ func NewPushImageWorker(
 }
 
 func (w PushImageWorker) Work(ctx context.Context, riverJob *river.Job[job.PushImage]) error {
+	var (
+		id   = riverJob.Args.ImageID
+		args = image.UpdateImageArgs{
+			ID:        id,
+			State:     new(image.StateError),
+			UpdatedAt: time.Now(),
+		}
+	)
+
+	err := w.doWork(ctx, riverJob)
+
+	if err != nil && errors.Is(err, errInvalidImage) {
+		w.logger.ErrorContext(ctx, "image validation failed", "image_id", id, "err", err)
+
+		if _, err := w.s3Client.DeleteObject(ctx, &s3.DeleteObjectInput{
+			Bucket: aws.String(w.s3Bucket),
+			Key:    aws.String("images/" + id),
+		}); err != nil && !isNotFound(err) {
+			return fmt.Errorf("delete object: %w", err)
+		}
+
+		if _, err := w.imgRepo.UpdateImage(ctx, args, nil); err != nil {
+			w.logger.ErrorContext(ctx, "error updating image state", "image_id", id, "err", err)
+		}
+		return river.JobCancel(err)
+	}
+
+	if err != nil && riverJob.Attempt >= riverJob.MaxAttempts {
+		if _, err := w.imgRepo.UpdateImage(ctx, args, nil); err != nil {
+			w.logger.ErrorContext(ctx, "error updating image state", "image_id", id, "err", err)
+		}
+	}
+
+	return err
+}
+
+func (w PushImageWorker) doWork(ctx context.Context, riverJob *river.Job[job.PushImage]) error {
 	id := riverJob.Args.ImageID
 
 	dst, err := w.registry.Repository(ctx, "images/"+id)
@@ -83,6 +124,7 @@ func (w PushImageWorker) Work(ctx context.Context, riverJob *river.Job[job.PushI
 	now := time.Now()
 	if _, err := w.imgRepo.UpdateImage(ctx, image.UpdateImageArgs{
 		ID:        id,
+		State:     new(image.StateCreated),
 		PushedAt:  &now,
 		UpdatedAt: now,
 	}, nil); err != nil {
@@ -118,6 +160,10 @@ func (w PushImageWorker) push(ctx context.Context, id string, dst oras.Target) e
 		return fmt.Errorf("download object: %w", err)
 	}
 
+	if err := verifyArchive(archivePath); err != nil {
+		return fmt.Errorf("%w: %w", errInvalidImage, err)
+	}
+
 	if err := decompress(archivePath, tarPath); err != nil {
 		return fmt.Errorf("decompress: %w", err)
 	}
@@ -142,6 +188,16 @@ func (w PushImageWorker) push(ctx context.Context, id string, dst oras.Target) e
 	}
 
 	return nil
+}
+
+func verifyArchive(archivePath string) error {
+	f, err := os.Open(archivePath)
+	if err != nil {
+		return fmt.Errorf("open: %w", err)
+	}
+	defer f.Close()
+
+	return imagev1.Verify(f)
 }
 
 func decompress(srcPath, dstPath string) error {

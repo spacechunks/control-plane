@@ -35,6 +35,7 @@ func AddToMux(logger *slog.Logger, h *Handler, mux *http.ServeMux) error {
 	}
 
 	validator := oapimw.OapiRequestValidatorWithOptions(spec, &oapimw.Options{
+		ErrorHandlerWithOpts:  apierr.OAPIValidationErrorHandler(),
 		SilenceServersWarning: true,
 		DoNotValidateServers:  true,
 		Skipper: func(r *http.Request) bool {

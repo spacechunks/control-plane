@@ -25,6 +25,7 @@ func TestCreateImage(t *testing.T) {
 		ID:        expected.ID,
 		Name:      expected.Name,
 		Labels:    expected.Labels,
+		State:     expected.State,
 		CreatedAt: expected.CreatedAt,
 		UpdatedAt: expected.UpdatedAt,
 	}
@@ -63,6 +64,18 @@ func TestUpdateImage(t *testing.T) {
 		args     image.UpdateImageArgs
 		expected image.Image
 	}{
+		{
+			name: "update state",
+			args: image.UpdateImageArgs{
+				ID:        fixture.Image().ID,
+				State:     new(image.StateCreated),
+				UpdatedAt: now,
+			},
+			expected: fixture.Image(func(i *image.Image) {
+				i.State = image.StateCreated
+				i.UpdatedAt = now
+			}),
+		},
 		{
 			name: "update uploaded_at",
 			args: image.UpdateImageArgs{

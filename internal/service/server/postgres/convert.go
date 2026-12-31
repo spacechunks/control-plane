@@ -38,7 +38,6 @@ func toDomainServer(r minigameServerRelationsRow) (server.Minigame, error) {
 			CreatedAt:     r.Cluster.CreatedAt,
 			UpdateAt:      r.Cluster.UpdatedAt,
 		},
-		ImageURL: r.Server.ImageUrl,
 	}
 
 	if r.Server.Address != nil {
@@ -61,6 +60,7 @@ func toDomainImage(img query.Image) (image.Image, error) {
 		ID:         img.ID,
 		Name:       img.Name,
 		Labels:     labels,
+		State:      image.State(strings.ToLower(string(img.State))),
 		UploadedAt: img.UploadedAt,
 		PushedAt:   img.PushedAt,
 		CreatedAt:  img.CreatedAt,

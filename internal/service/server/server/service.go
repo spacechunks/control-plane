@@ -16,7 +16,6 @@ import (
 type CreateMinigameServerArgs struct {
 	Name    string
 	Labels  map[string]string
-	Image   string
 	ImageID string
 	// flavor
 }
@@ -68,7 +67,6 @@ func (s Backend) CreateMinigameServer(ctx context.Context, args CreateMinigameSe
 		State:     ServerStateCreating,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		ImageURL:  args.Image,
 		ImageID:   args.ImageID,
 	}
 

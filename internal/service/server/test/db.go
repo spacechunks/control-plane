@@ -18,9 +18,9 @@ func InsertServers(t *testing.T, servers ...server.Minigame) {
 		ctx = context.Background()
 		q   = `
 INSERT INTO minigame_server
-    (id, name, state, labels, created_at, updated_at, cluster_id, image_url, image_id)
+    (id, name, state, labels, created_at, updated_at, cluster_id, image_id)
 VALUES
-    ($1, $2, $3, $4, $5, $6, $7, $8, $9);
+    ($1, $2, $3, $4, $5, $6, $7, $8);
 `
 		conn = testdb.New(t)
 	)
@@ -36,7 +36,6 @@ VALUES
 			s.CreatedAt,
 			s.UpdatedAt,
 			s.Cluster.ID,
-			s.ImageURL,
 			s.Image.ID,
 		)
 		require.NoError(t, err)
@@ -59,9 +58,9 @@ func InsertImages(t *testing.T, images ...image.Image) {
 		ctx = context.Background()
 		q   = `
 INSERT INTO image
-    (id, name, labels, uploaded_at, pushed_at, created_at, updated_at)
+    (id, name, labels, state, uploaded_at, pushed_at, created_at, updated_at)
 VALUES
-    ($1, $2, $3, $4, $5, $6, $7);
+    ($1, $2, $3, $4, $5, $6, $7, $8);
 `
 		conn = testdb.New(t)
 	)
@@ -76,6 +75,7 @@ VALUES
 			img.ID,
 			img.Name,
 			labels,
+			strings.ToUpper(img.State.String()),
 			img.UploadedAt,
 			img.PushedAt,
 			img.CreatedAt,

@@ -10,6 +10,7 @@ func ImageToTransport(i image.Image) serverv1alpha1.Image {
 		Id:        i.ID,
 		Labels:    i.Labels,
 		Name:      i.Name,
+		State:     serverv1alpha1.ImageState(i.State),
 		CreatedAt: i.CreatedAt.String(),
 		UpdatedAt: i.UpdatedAt.String(),
 	}
