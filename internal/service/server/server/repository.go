@@ -14,7 +14,6 @@ type CreateMinigameServerDBArgs struct {
 	State     ServerState
 	ClusterID string
 	ImageID   string
-	ImageURL  string
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }

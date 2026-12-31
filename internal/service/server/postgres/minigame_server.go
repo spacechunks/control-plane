@@ -42,7 +42,6 @@ func (db DB) CreateMinigameServer(
 			CreatedAt: args.CreatedAt,
 			UpdatedAt: args.UpdatedAt,
 			ClusterID: new(args.ClusterID),
-			ImageUrl:  args.ImageURL,
 			ImageID:   args.ImageID,
 		}
 

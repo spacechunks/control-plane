@@ -54,6 +54,7 @@ func (b Backend) CreateImage(ctx context.Context, args CreateImageArgs) (Image, 
 		ID:        uuid.NewV7().String(),
 		Name:      args.Name,
 		Labels:    args.Labels,
+		State:     StateUploadPending,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}

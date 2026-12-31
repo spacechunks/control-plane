@@ -33,14 +33,12 @@ type Service interface {
 var _ Service = (*Client)(nil)
 
 type CreateJobArgs struct {
-	Name                         string
-	Image                        string
-	Labels                       map[string]string
-	ServiceAccountName           string
-	MCMgmtToken                  string
-	MCMgmtEndpoint               string
-	ServerMonPlayerCheckInterval time.Duration
-	ServerMonImage               string
+	Name                                  string
+	SupervisorImage                       string
+	ServerImage                           string
+	Labels                                map[string]string
+	SupervisorEmptyServerTimeout          time.Duration
+	SupervisorPlayerMonUnreachableTimeout time.Duration
 }
 
 type Client struct {
@@ -137,6 +135,10 @@ func (c Client) CreateJob(ctx context.Context, args CreateJobArgs) error {
 		return nil
 	}
 
+	// right now, crio (and containerd) will not uncompress layers of OCI artifacts.
+	// we spawn an init container that mounts the image volume and decompresses it.
+	// additionally, it will move the uncompressed files in into the "root" volume.
+	// the "root" volume is the server root that the supervisor will be pointed to.
 	spec := &batchv1.Job{
 		Name:      args.Name,
 		Namespace: c.namespace,
@@ -148,80 +150,72 @@ func (c Client) CreateJob(ctx context.Context, args CreateJobArgs) error {
 					Labels: args.Labels,
 				},
 				Spec: corev1.PodSpec{
-					ServiceAccountName: args.ServiceAccountName,
-					// we want to make sure that only the server mon container has
-					// access to the service account token. the minecraft server
-					// container must not have access.
-					AutomountServiceAccountToken: new(false),
 					ImagePullSecrets: []corev1.LocalObjectReference{
 						{
 							Name: c.imagePullSecretName,
 						},
 					},
-					Containers: []corev1.Container{
+					Volumes: []corev1.Volume{
 						{
-							Name:  "mc",
-							Image: args.Image,
+							Name: "image",
+							Image: &corev1.ImageVolumeSource{
+								Reference:  args.ServerImage,
+								PullPolicy: corev1.PullIfNotPresent,
+							},
 						},
 						{
-							Name:  "servermon",
-							Image: args.ServerMonImage,
+							Name:     "root",
+							EmptyDir: &corev1.EmptyDirVolumeSource{},
+						},
+					},
+					InitContainers: []corev1.Container{
+						{
+							Name:  "unpack-image",
+							Image: "alpine:3.20",
+							Command: []string{
+								"sh",
+								"-c",
+								"apk add --no-cache tar zstd >/dev/null && tar --zstd -xf /image/*.tar.zst -C /opt/mc && cp /image/image-config.json /opt/mc/image-config.json",
+							},
 							VolumeMounts: []corev1.VolumeMount{
 								{
-									Name:      "sa-token",
-									MountPath: "/var/run/secrets/kubernetes.io/serviceaccount",
+									Name:      "image",
+									MountPath: "/image",
 									ReadOnly:  true,
 								},
-							},
-							Env: []corev1.EnvVar{
 								{
-									Name:  "SERVERMON_MC_MGMT_TOKEN",
-									Value: args.MCMgmtToken,
-								},
-								{
-									Name:  "SERVERMON_MC_MGMT_ENDPOINT",
-									Value: args.MCMgmtEndpoint,
-								},
-								{
-									Name:  "SERVERMON_PLAYER_COUNT_CHECK_INTERVAL",
-									Value: args.ServerMonPlayerCheckInterval.String(),
-								},
-								{
-									Name: "POD_NAME",
-									ValueFrom: &corev1.EnvVarSource{
-										FieldRef: &corev1.ObjectFieldSelector{FieldPath: "metadata.name"},
-									},
-								},
-								{
-									Name: "POD_NAMESPACE",
-									ValueFrom: &corev1.EnvVarSource{
-										FieldRef: &corev1.ObjectFieldSelector{FieldPath: "metadata.namespace"},
-									},
+									Name:      "root",
+									MountPath: "/opt/mc",
 								},
 							},
 						},
 					},
-					Volumes: []corev1.Volume{
+					Containers: []corev1.Container{
 						{
-							Name: "sa-token",
-							Projected: &corev1.ProjectedVolumeSource{
-								Sources: []corev1.VolumeProjection{
-									{
-										ServiceAccountToken: &corev1.ServiceAccountTokenProjection{
-											Path: "token",
-										},
-									},
-									{
-										ConfigMap: &corev1.ConfigMapProjection{
-											Name: "kube-root-ca.crt",
-											Items: []corev1.KeyToPath{
-												{
-													Key:  "ca.crt",
-													Path: "ca.crt",
-												},
-											},
-										},
-									},
+							Name:  "supervisor",
+							Image: args.SupervisorImage,
+							Env: []corev1.EnvVar{
+								{
+									Name:  "SUPERVISOR_PLAYERMON_EMPTY_SERVER_TIMEOUT",
+									Value: args.SupervisorEmptyServerTimeout.String(),
+								},
+								{
+									Name:  "SUPERVISOR_SERVER_WORK_DIR",
+									Value: "/opt/mc",
+								},
+								{
+									Name:  "SUPERVISOR_PLAYERMON_ENDPOINT_UNREACHABLE_TIMEOUT",
+									Value: args.SupervisorPlayerMonUnreachableTimeout.String(),
+								},
+								{
+									Name:  "SUPERVISOR_SERVER_EXECUTABLE_PATH",
+									Value: "/opt/mc/server.jar",
+								},
+							},
+							VolumeMounts: []corev1.VolumeMount{
+								{
+									Name:      "root",
+									MountPath: "/opt/mc",
 								},
 							},
 						},

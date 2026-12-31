@@ -18,16 +18,18 @@ import (
 
 type CreateMinigameServerWorker struct {
 	river.WorkerDefaults[job.CreateMinigameServer]
-	logger                       *slog.Logger
-	serverRepo                   server.MinigameRepository
-	logTailTimeout               time.Duration
-	podPollTimeout               time.Duration
-	clusterSet                   kube.ClusterSet
-	namespace                    string
-	imagePullSecretName          string
-	serverMonServiceAccountName  string
-	serverMonPlayerCheckInterval time.Duration
-	serverMonImage               string
+	logger                                *slog.Logger
+	serverRepo                            server.MinigameRepository
+	logTailTimeout                        time.Duration
+	podPollTimeout                        time.Duration
+	imagePushTimeout                      time.Duration
+	clusterSet                            kube.ClusterSet
+	namespace                             string
+	imagePullSecretName                   string
+	supervisorEmptyServerTimeout          time.Duration
+	supervisorPlayerMonUnreachableTimeout time.Duration
+	supervisorImage                       string
+	imageRegistryEndpoint                 string
 }
 
 func NewCreateMinigameServerWorker(
@@ -35,30 +37,34 @@ func NewCreateMinigameServerWorker(
 	serverRepo server.MinigameRepository,
 	logTailTimeout time.Duration,
 	podPollTimeout time.Duration,
+	imagePushTimeout time.Duration,
 	clusterSet kube.ClusterSet,
 	namespace string,
 	imagePullSecretName string,
-	serverMonServiceAccountName string,
 	serverMonPlayerCheckInterval time.Duration,
+	supervisorPlayerMonUnreachableTimeout time.Duration,
 	serverMonImage string,
+	imageRegistryEndpoint string,
 ) *CreateMinigameServerWorker {
 	return &CreateMinigameServerWorker{
-		logger:                       logger,
-		serverRepo:                   serverRepo,
-		logTailTimeout:               logTailTimeout,
-		podPollTimeout:               podPollTimeout,
-		clusterSet:                   clusterSet,
-		namespace:                    namespace,
-		imagePullSecretName:          imagePullSecretName,
-		serverMonServiceAccountName:  serverMonServiceAccountName,
-		serverMonPlayerCheckInterval: serverMonPlayerCheckInterval,
-		serverMonImage:               serverMonImage,
+		logger:                                logger,
+		serverRepo:                            serverRepo,
+		logTailTimeout:                        logTailTimeout,
+		podPollTimeout:                        podPollTimeout,
+		imagePushTimeout:                      imagePushTimeout,
+		clusterSet:                            clusterSet,
+		namespace:                             namespace,
+		imagePullSecretName:                   imagePullSecretName,
+		supervisorEmptyServerTimeout:          serverMonPlayerCheckInterval,
+		supervisorPlayerMonUnreachableTimeout: supervisorPlayerMonUnreachableTimeout,
+		supervisorImage:                       serverMonImage,
+		imageRegistryEndpoint:                 imageRegistryEndpoint,
 	}
 }
 
 func (w CreateMinigameServerWorker) Work(ctx context.Context, riverJob *river.Job[job.CreateMinigameServer]) error {
 	err := w.doWork(ctx, riverJob)
-	if err != nil && riverJob.Attempt >= riverJob.MaxAttempts {
+	if err != nil && riverJob.Attempt+1 >= riverJob.MaxAttempts {
 		update := server.UpdateMinigameServerDBArgs{
 			ID:        riverJob.Args.ServerID,
 			State:     new(server.ServerStateError),
@@ -87,7 +93,29 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 		return fmt.Errorf("server by id: %w", err)
 	}
 
-	w.logger.InfoContext(ctx, "creating minigame server", "server_id", serv.ID)
+	err = eventually.Run(ctx, w.imagePushTimeout, 200*time.Millisecond, func(eCtx context.Context) error {
+		serv, err = w.serverRepo.MinigameServerByID(eCtx, riverJob.Args.ServerID)
+		if err != nil {
+			return fmt.Errorf("server by id: %w", err)
+		}
+
+		if serv.Image.PushedAt == nil {
+			return fmt.Errorf("image %s not pushed yet", serv.Image.ID)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("wait for image push: %w", err)
+	}
+
+	imgURL := fmt.Sprintf("%s/%s", w.imageRegistryEndpoint, serv.Image.ID)
+
+	w.logger.InfoContext(ctx,
+		"creating minigame server",
+		"server_id", serv.ID,
+		"image_url", imgURL,
+	)
 
 	var (
 		labels = map[string]string{
@@ -104,15 +132,12 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 	kubeSvc := kube.NewClient(clientset, w.namespace, w.imagePullSecretName)
 
 	createJobArgs := kube.CreateJobArgs{
-		Name:               serv.Name,
-		Image:              serv.ImageURL,
-		Labels:             labels,
-		ServiceAccountName: w.serverMonServiceAccountName,
-		// FIXME: at some point these should be dynamically retrieved.
-		MCMgmtToken:                  "Q7fL9x2aVbW4nK8tYp3ZcR6mH1sJd5uE0qTgA8wB",
-		MCMgmtEndpoint:               "ws://localhost:26656",
-		ServerMonPlayerCheckInterval: w.serverMonPlayerCheckInterval,
-		ServerMonImage:               w.serverMonImage,
+		Name:                                  serv.Name,
+		ServerImage:                           imgURL,
+		Labels:                                labels,
+		SupervisorEmptyServerTimeout:          w.supervisorEmptyServerTimeout,
+		SupervisorPlayerMonUnreachableTimeout: w.supervisorPlayerMonUnreachableTimeout,
+		SupervisorImage:                       w.supervisorImage,
 	}
 
 	if err := kubeSvc.CreateJob(ctx, createJobArgs); err != nil {
@@ -157,7 +182,7 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 				"pod_name", pod.Name,
 				"container_name", cs.Name,
 			)
-			return fmt.Errorf("container not %s ready", cs.Name)
+			return fmt.Errorf("container %s not ready", cs.Name)
 		}
 
 		return nil
@@ -194,7 +219,7 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 	)
 
 	err = eventually.Run(ctx, w.logTailTimeout, 200*time.Millisecond, func(eCtx context.Context) error {
-		stream, err := kubeSvc.TailLogs(eCtx, pod.Name, "mc")
+		stream, err := kubeSvc.TailLogs(eCtx, pod.Name, "supervisor")
 		if err != nil {
 			return fmt.Errorf("tail logs: %w", err)
 		}

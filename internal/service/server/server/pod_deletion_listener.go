@@ -62,11 +62,11 @@ func (l PodDeletionListener) Stop() {
 func (l PodDeletionListener) podDeleteHandler(clusterName string, pod *corev1.Pod) {
 	ctx := context.Background()
 
-	id, ok := pod.Labels["chunks.cloud/server-id"]
+	id, ok := pod.Labels["server.chunks.cloud/minigame-server-id"]
 	if !ok {
 		l.logger.ErrorContext(
 			ctx,
-			"pod label chunks.cloud/server-id not found",
+			"pod label server.chunks.cloud/minigame-server-id not found",
 			"cluster_name", clusterName,
 			"pod_name", pod.Name,
 			"namespace", pod.Namespace,

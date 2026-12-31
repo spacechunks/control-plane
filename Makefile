@@ -1,4 +1,12 @@
 DATABASE_URL := postgres://postgres:test@localhost:5432/postgres?sslmode=disable
+CRIO_VERSION := v1.36
+NODE_IMAGE := kindnode/crio:$(CRIO_VERSION)
+MC_VERSION  ?= 26.3
+IMAGE_FILE := dev/image.tar.zst
+PAPER_ROOT := dev/serverroot
+PAPER_BUILD ?= latest
+PAPER_API := https://fill.papermc.io/v3/projects/paper/versions/$(MC_VERSION)/builds/$(PAPER_BUILD)
+PAPER_JAR := $(PAPER_ROOT)/paper-$(MC_VERSION)-$(PAPER_BUILD).jar
 
 define start_db
 	@docker run --name testdb --rm -d -p 5432:5432 -e POSTGRES_PASSWORD=test postgres:17.2
@@ -8,7 +16,6 @@ define start_db
 		--wait migrate \
 		|| docker stop testdb
 endef
-
 
 dbgen-server: MIGRATIONS_DIR = ./internal/service/server/postgres/migrations
 dbgen-server: SCHEMA_FILE = ./internal/service/server/postgres/schema.sql
@@ -47,15 +54,17 @@ KIND_CLUSTER_NAME := control-plane-test
 
 .PHONY: create-cluster
 create-cluster:
-	@kind get clusters | grep -q '^$(KIND_CLUSTER_NAME)$$' || kind create cluster --config dev/kind-config.yaml
+	@./dev/build-node-image.sh $(CRIO_VERSION)
+	@kind get clusters | grep -q '^$(KIND_CLUSTER_NAME)$$' || kind create cluster --image $(NODE_IMAGE) --config dev/kind-config.yaml
 	@kind get kubeconfig --name $(KIND_CLUSTER_NAME) --internal | jq -Rs '{"kind-$(KIND_CLUSTER_NAME)": .}' > dev/clusterset_testdata.json
+	@kubectl --context kind-$(KIND_CLUSTER_NAME) apply -f dev/image-repo-pull-secret.yaml
 
-.PHONY: dev
-stop-dev:
+.PHONY: dev-stop
+dev-stop:
 	@docker compose -f dev/docker-compose.yaml down
 
-.PHONY: dev
-start-dev:
+.PHONY: dev-start
+dev-start:
 	@docker compose -f dev/docker-compose.yaml build
 	@docker compose -f dev/docker-compose.yaml up db -d
 	@docker compose -f dev/docker-compose.yaml up s3 -d
@@ -67,3 +76,16 @@ start-dev:
 	@docker compose -f dev/docker-compose.yaml exec -T db psql -v ON_ERROR_STOP=1 -U app -d server_service < ./dev/server_service_init.sql
 
 	@SERVER_CLUSTERS="$$(jq -c . ./dev/clusterset_testdata.json)" docker compose -f dev/docker-compose.yaml up app
+
+
+.PHONY: dev-create-image
+dev-create-image: $(PAPER_JAR)
+	@go run ./cmd/genociartifact -dir $(PAPER_ROOT) -out $(IMAGE_FILE) -tag latest -version $(MC_VERSION)
+	@./dev/upload-image.sh $(IMAGE_FILE)
+
+$(PAPER_JAR):
+	@mkdir -p $(PAPER_ROOT)
+	@set -eo pipefail; \
+     url=$$(curl -fsSL "$(PAPER_API)" | jq -er '.downloads."server:default".url'); \
+     echo "Downloading $$url"; \
+     curl -fsSL -o $(PAPER_ROOT)/paper-$(MC_VERSION)-$(PAPER_BUILD).jar "$$url"

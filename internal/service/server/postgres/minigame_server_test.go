@@ -40,7 +40,6 @@ func TestCreateMinigameServer(t *testing.T) {
 		Labels:    expected.Labels,
 		ClusterID: fixture.Cluster().ID,
 		ImageID:   expected.Image.ID,
-		ImageURL:  expected.ImageURL,
 		CreatedAt: expected.CreatedAt,
 		UpdatedAt: expected.UpdatedAt,
 	}

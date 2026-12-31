@@ -27,26 +27,27 @@ import (
 )
 
 type Config struct {
-	DBURL                  string          `env:"DB_URL,required"`
-	Namespace              string          `env:"NAMESPACE,required"`
-	Clusters               kube.ClusterSet `env:"CLUSTERS,required"`
-	QueueConfig            queue.Config    `envPrefix:"QUEUE_CONFIG_"`
-	MaxServerWorkers       int             `env:"MAX_SERVER_WORKERS,required"`
-	ImagePullSecretName    string          `env:"IMAGE_PULL_SECRET_NAME"`
-	MonServiceAccountName  string          `env:"MON_SERVICE_ACCOUNT_NAME,required"`
-	MonPlayerCheckInterval time.Duration   `env:"MON_PLAYER_CHECK_INTERVAL,required"`
-	MonImage               string          `env:"MON_IMAGE,required"`
-	ImageS3Bucket          string          `env:"IMAGE_S3_BUCKET,required"`
-	ImageS3Region          string          `env:"IMAGE_S3_REGION"`
-	ImageS3Endpoint        string          `env:"IMAGE_S3_ENDPOINT"`
-	ImageS3AccessKey       string          `env:"IMAGE_S3_ACCESS_KEY"`
-	ImageS3SecretKey       string          `env:"IMAGE_S3_SECRET_KEY"`
-	ImageS3UsePathStyle    bool            `env:"IMAGE_S3_USE_PATH_STYLE"`
-	ImageRegistryURL       string          `env:"IMAGE_REGISTRY_URL,required"`
-	ImageRegistryInsecure  bool            `env:"IMAGE_REGISTRY_INSECURE"`
-	ImageRegistryUsername  string          `env:"IMAGE_REGISTRY_USERNAME"`
-	ImageRegistryPassword  string          `env:"IMAGE_REGISTRY_PASSWORD"`
-	MaxImageWorkers        int             `env:"MAX_IMAGE_WORKERS,required"`
+	DBURL                                 string          `env:"DB_URL,required"`
+	Namespace                             string          `env:"NAMESPACE,required"`
+	Clusters                              kube.ClusterSet `env:"CLUSTERS,required"`
+	QueueConfig                           queue.Config    `envPrefix:"QUEUE_CONFIG_"`
+	MaxServerWorkers                      int             `env:"MAX_SERVER_WORKERS,required"`
+	ImagePullSecretName                   string          `env:"IMAGE_PULL_SECRET_NAME"`
+	SupervisorEmptyServerTimeout          time.Duration   `env:"SUPERVISOR_EMPTY_SERVER_TIMEOUT,required"`
+	SupervisorPlayerMonUnreachableTimeout time.Duration   `env:"SUPERVISOR_PLAYERMON_ENDPOINT_UNREACHABLE_TIMEOUT,required"`
+	SupervisorImage                       string          `env:"SUPERVISOR_IMAGE,required"`
+	ImageS3Bucket                         string          `env:"IMAGE_S3_BUCKET,required"`
+	ImageS3Region                         string          `env:"IMAGE_S3_REGION"`
+	ImageS3Endpoint                       string          `env:"IMAGE_S3_ENDPOINT"`
+	ImageS3AccessKey                      string          `env:"IMAGE_S3_ACCESS_KEY"`
+	ImageS3SecretKey                      string          `env:"IMAGE_S3_SECRET_KEY"`
+	ImageS3UsePathStyle                   bool            `env:"IMAGE_S3_USE_PATH_STYLE"`
+	ImageRegistryURL                      string          `env:"IMAGE_REGISTRY_URL,required"`
+	ImageRegistryInsecure                 bool            `env:"IMAGE_REGISTRY_INSECURE"`
+	ImageRegistryUsername                 string          `env:"IMAGE_REGISTRY_USERNAME"`
+	ImageRegistryPassword                 string          `env:"IMAGE_REGISTRY_PASSWORD"`
+	MaxImageWorkers                       int             `env:"MAX_IMAGE_WORKERS,required"`
+	ImageRepositoryEndpoint               string          `env:"IMAGE_REPOSITORY_ENDPOINT,required"`
 }
 
 var (
@@ -102,11 +103,14 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 	var (
 		pg = postgres.NewDB(logger.With("module", "server-postgres"), pool)
 		qs = map[string]river.QueueConfig{
-			"minigame_server_v1": {
+			"create_minigame_server_v1": {
 				MaxWorkers: cfg.MaxServerWorkers,
 			},
-			"image_v1": {
+			"push_image_v1": {
 				MaxWorkers: cfg.MaxImageWorkers,
+			},
+			"delete_minigame_server_v1": {
+				MaxWorkers: cfg.MaxServerWorkers,
 			},
 		}
 		workers = river.NewWorkers()
@@ -116,12 +120,14 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 			pg,
 			5*time.Minute, // TODO: configurable
 			5*time.Minute, // TODO: configurable
+			5*time.Minute, // TODO: configurable
 			cfg.Clusters,
 			cfg.Namespace,
 			cfg.ImagePullSecretName,
-			cfg.MonServiceAccountName,
-			cfg.MonPlayerCheckInterval,
-			cfg.MonImage,
+			cfg.SupervisorEmptyServerTimeout,
+			cfg.SupervisorPlayerMonUnreachableTimeout,
+			cfg.SupervisorImage,
+			cfg.ImageRepositoryEndpoint,
 		)
 
 		deleteMinigame = worker.NewDeleteMinigameServerWorker(

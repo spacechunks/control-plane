@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/spacechunks/control-plane/internal/queue"
@@ -25,6 +26,7 @@ func (db DB) CreateImage(ctx context.Context, args image.CreateImageDBArgs) (ima
 			ID:        args.ID,
 			Name:      args.Name,
 			Labels:    labels,
+			State:     query.ImageState(strings.ToUpper(args.State.String())),
 			CreatedAt: args.CreatedAt,
 			UpdatedAt: args.UpdatedAt,
 		}); err != nil {
@@ -85,9 +87,14 @@ func (db DB) UpdateImage(
 
 		update := query.UpdateImageParams{
 			ID:         args.ID,
+			State:      old.State,
 			UploadedAt: old.UploadedAt,
 			PushedAt:   old.PushedAt,
 			UpdatedAt:  args.UpdatedAt,
+		}
+
+		if args.State != nil {
+			update.State = query.ImageState(strings.ToUpper(args.State.String()))
 		}
 
 		if args.UploadedAt != nil {
@@ -142,6 +149,7 @@ func (db DB) imageByID(ctx context.Context, q *query.Queries, id string) (image.
 		ID:         img.ID,
 		Name:       img.Name,
 		Labels:     labels,
+		State:      image.State(strings.ToLower(string(img.State))),
 		UploadedAt: img.UploadedAt,
 		PushedAt:   img.PushedAt,
 		CreatedAt:  img.CreatedAt,

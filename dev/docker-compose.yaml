@@ -9,10 +9,9 @@ services:
       SERVER_CLUSTERS: ${SERVER_CLUSTERS}
       SERVER_MAX_SERVER_WORKERS: 5
       SERVER_QUEUE_CONFIG_MAX_ATTEMPTS: 5
-      SERVER_IMAGE_PULL_SECRET_NAME: registry-pull
-      SERVER_MON_PLAYER_CHECK_INTERVAL: 2m
-      SERVER_MON_SERVICE_ACCOUNT_NAME: servermon
-      SERVER_MON_IMAGE: ghcr.io/spacechunks/servermon:e64811d1a84190c50936f2eb5a7ce0ee0e3a0d98
+      SERVER_IMAGE_PULL_SECRET_NAME: image-repo-pull
+      SERVER_SUPERVISOR_EMPTY_SERVER_TIMEOUT: 1m
+      SERVER_SUPERVISOR_PLAYERMON_ENDPOINT_UNREACHABLE_TIMEOUT: 1m
       SERVER_IMAGE_S3_BUCKET: images
       SERVER_IMAGE_S3_REGION: us-east-1
       SERVER_IMAGE_S3_ENDPOINT: http://s3:9000
@@ -24,6 +23,8 @@ services:
       SERVER_IMAGE_REGISTRY_INSECURE: "true"
       SERVER_IMAGE_REGISTRY_USERNAME: chunks
       SERVER_IMAGE_REGISTRY_PASSWORD: cloud
+      SERVER_IMAGE_REPOSITORY_ENDPOINT: registry:5000/images
+      SERVER_SUPERVISOR_IMAGE: ghcr.io/spacechunks/supervisor:20504e640fef5833eb322d4f13648c7bb7c6787d
     ports:
       - "8080:8080"
     networks:
@@ -63,6 +64,9 @@ services:
       - ./registry/htpasswd:/auth/htpasswd:ro
     ports:
       - "5111:5000"
+    networks:
+    - default
+    - kind
 
 networks:
   kind:

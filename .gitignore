@@ -4,3 +4,6 @@ cmd/test/
 dev/clusterset_testdata.json
 pull-secret.yaml
 *.tar.zst
+dev/serverroot
+dev/oci-layout
+dev/image.tar.zst

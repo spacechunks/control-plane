@@ -11,6 +11,7 @@ func Image(mod ...func(c *image.Image)) image.Image {
 		ID:        "22bf2929-8e34-4d52-baea-ee15290220d9",
 		Name:      "test-img",
 		Labels:    map[string]string{"k": "v"},
+		State:     image.StateUploadPending,
 		CreatedAt: time.Date(2026, 2, 28, 10, 26, 0, 0, time.UTC),
 		UpdatedAt: time.Date(2027, 2, 28, 10, 26, 0, 0, time.UTC),
 	}
