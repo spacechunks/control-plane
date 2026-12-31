@@ -99,9 +99,9 @@ func (q *Queries) CreateImage(ctx context.Context, arg CreateImageParams) error 
 const createMinigameServer = `-- name: CreateMinigameServer :exec
 
 INSERT INTO minigame_server
-    (id, name, state, labels, address, port, created_at, updated_at, cluster_id, image_id)
+    (id, name, state, labels, address, port, created_at, updated_at, cluster_id, image_id, flavor_id)
 VALUES
-    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 `
 
 type CreateMinigameServerParams struct {
@@ -115,14 +115,15 @@ type CreateMinigameServerParams struct {
 	UpdatedAt time.Time
 	ClusterID *string
 	ImageID   string
+	FlavorID  string
 }
 
 // SERVER
 //
 //	INSERT INTO minigame_server
-//	    (id, name, state, labels, address, port, created_at, updated_at, cluster_id, image_id)
+//	    (id, name, state, labels, address, port, created_at, updated_at, cluster_id, image_id, flavor_id)
 //	VALUES
-//	    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+//	    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 func (q *Queries) CreateMinigameServer(ctx context.Context, arg CreateMinigameServerParams) error {
 	_, err := q.db.Exec(ctx, createMinigameServer,
 		arg.ID,
@@ -135,6 +136,7 @@ func (q *Queries) CreateMinigameServer(ctx context.Context, arg CreateMinigameSe
 		arg.UpdatedAt,
 		arg.ClusterID,
 		arg.ImageID,
+		arg.FlavorID,
 	)
 	return err
 }
@@ -149,6 +151,30 @@ DELETE FROM minigame_server WHERE id = $1
 func (q *Queries) DeleteMinigameServer(ctx context.Context, id string) error {
 	_, err := q.db.Exec(ctx, deleteMinigameServer, id)
 	return err
+}
+
+const flavorByID = `-- name: FlavorByID :one
+SELECT id, name, description, memory, cpu, arch, supervisor_image, created_at, updated_at FROM flavor WHERE id = $1
+`
+
+// FlavorByID
+//
+//	SELECT id, name, description, memory, cpu, arch, supervisor_image, created_at, updated_at FROM flavor WHERE id = $1
+func (q *Queries) FlavorByID(ctx context.Context, id string) (Flavor, error) {
+	row := q.db.QueryRow(ctx, flavorByID, id)
+	var i Flavor
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.Memory,
+		&i.Cpu,
+		&i.Arch,
+		&i.SupervisorImage,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const imageByID = `-- name: ImageByID :one
@@ -172,6 +198,44 @@ func (q *Queries) ImageByID(ctx context.Context, id string) (Image, error) {
 		&i.State,
 	)
 	return i, err
+}
+
+const listFlavors = `-- name: ListFlavors :many
+
+SELECT id, name, description, memory, cpu, arch, supervisor_image, created_at, updated_at FROM flavor ORDER BY created_at DESC
+`
+
+// FLAVOR
+//
+//	SELECT id, name, description, memory, cpu, arch, supervisor_image, created_at, updated_at FROM flavor ORDER BY created_at DESC
+func (q *Queries) ListFlavors(ctx context.Context) ([]Flavor, error) {
+	rows, err := q.db.Query(ctx, listFlavors)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Flavor
+	for rows.Next() {
+		var i Flavor
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Description,
+			&i.Memory,
+			&i.Cpu,
+			&i.Arch,
+			&i.SupervisorImage,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listImages = `-- name: ListImages :many
@@ -212,12 +276,14 @@ func (q *Queries) ListImages(ctx context.Context) ([]Image, error) {
 
 const minigameServerByID = `-- name: MinigameServerByID :one
 SELECT
-    minigame_server.id, minigame_server.name, minigame_server.state, minigame_server.labels, minigame_server.address, minigame_server.port, minigame_server.cluster_id, minigame_server.created_at, minigame_server.updated_at, minigame_server.image_id,
+    minigame_server.id, minigame_server.name, minigame_server.state, minigame_server.labels, minigame_server.address, minigame_server.port, minigame_server.cluster_id, minigame_server.created_at, minigame_server.updated_at, minigame_server.image_id, minigame_server.flavor_id,
     cluster.id, cluster.name, cluster.slots, cluster.data_plane_address, cluster.created_at, cluster.updated_at,
-    image.id, image.name, image.labels, image.uploaded_at, image.pushed_at, image.created_at, image.updated_at, image.state
+    image.id, image.name, image.labels, image.uploaded_at, image.pushed_at, image.created_at, image.updated_at, image.state,
+    flavor.id, flavor.name, flavor.description, flavor.memory, flavor.cpu, flavor.arch, flavor.supervisor_image, flavor.created_at, flavor.updated_at
 FROM minigame_server
     JOIN cluster ON cluster.id = minigame_server.cluster_id
     JOIN image ON image.id = minigame_server.image_id
+    JOIN flavor ON flavor.id = minigame_server.flavor_id
 WHERE minigame_server.id = $1
 `
 
@@ -225,17 +291,20 @@ type MinigameServerByIDRow struct {
 	MinigameServer MinigameServer
 	Cluster        Cluster
 	Image          Image
+	Flavor         Flavor
 }
 
 // MinigameServerByID
 //
 //	SELECT
-//	    minigame_server.id, minigame_server.name, minigame_server.state, minigame_server.labels, minigame_server.address, minigame_server.port, minigame_server.cluster_id, minigame_server.created_at, minigame_server.updated_at, minigame_server.image_id,
+//	    minigame_server.id, minigame_server.name, minigame_server.state, minigame_server.labels, minigame_server.address, minigame_server.port, minigame_server.cluster_id, minigame_server.created_at, minigame_server.updated_at, minigame_server.image_id, minigame_server.flavor_id,
 //	    cluster.id, cluster.name, cluster.slots, cluster.data_plane_address, cluster.created_at, cluster.updated_at,
-//	    image.id, image.name, image.labels, image.uploaded_at, image.pushed_at, image.created_at, image.updated_at, image.state
+//	    image.id, image.name, image.labels, image.uploaded_at, image.pushed_at, image.created_at, image.updated_at, image.state,
+//	    flavor.id, flavor.name, flavor.description, flavor.memory, flavor.cpu, flavor.arch, flavor.supervisor_image, flavor.created_at, flavor.updated_at
 //	FROM minigame_server
 //	    JOIN cluster ON cluster.id = minigame_server.cluster_id
 //	    JOIN image ON image.id = minigame_server.image_id
+//	    JOIN flavor ON flavor.id = minigame_server.flavor_id
 //	WHERE minigame_server.id = $1
 func (q *Queries) MinigameServerByID(ctx context.Context, id string) (MinigameServerByIDRow, error) {
 	row := q.db.QueryRow(ctx, minigameServerByID, id)
@@ -251,6 +320,7 @@ func (q *Queries) MinigameServerByID(ctx context.Context, id string) (MinigameSe
 		&i.MinigameServer.CreatedAt,
 		&i.MinigameServer.UpdatedAt,
 		&i.MinigameServer.ImageID,
+		&i.MinigameServer.FlavorID,
 		&i.Cluster.ID,
 		&i.Cluster.Name,
 		&i.Cluster.Slots,
@@ -265,6 +335,15 @@ func (q *Queries) MinigameServerByID(ctx context.Context, id string) (MinigameSe
 		&i.Image.CreatedAt,
 		&i.Image.UpdatedAt,
 		&i.Image.State,
+		&i.Flavor.ID,
+		&i.Flavor.Name,
+		&i.Flavor.Description,
+		&i.Flavor.Memory,
+		&i.Flavor.Cpu,
+		&i.Flavor.Arch,
+		&i.Flavor.SupervisorImage,
+		&i.Flavor.CreatedAt,
+		&i.Flavor.UpdatedAt,
 	)
 	return i, err
 }

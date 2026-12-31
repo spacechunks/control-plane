@@ -12,6 +12,48 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type FlavorArch string
+
+const (
+	FlavorArchAMD64 FlavorArch = "AMD64"
+	FlavorArchARM64 FlavorArch = "ARM64"
+)
+
+func (e *FlavorArch) Scan(src any) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = FlavorArch(s)
+	case string:
+		*e = FlavorArch(s)
+	default:
+		return fmt.Errorf("unsupported scan type for FlavorArch: %T", src)
+	}
+	return nil
+}
+
+type NullFlavorArch struct {
+	FlavorArch FlavorArch
+	Valid      bool // Valid is true if FlavorArch is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullFlavorArch) Scan(value any) error {
+	if value == nil {
+		ns.FlavorArch, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.FlavorArch.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullFlavorArch) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.FlavorArch), nil
+}
+
 type ImageState string
 
 const (
@@ -110,6 +152,18 @@ type Cluster struct {
 	UpdatedAt        time.Time
 }
 
+type Flavor struct {
+	ID              string
+	Name            string
+	Description     *string
+	Memory          string
+	Cpu             float32
+	Arch            FlavorArch
+	SupervisorImage string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
 type Image struct {
 	ID         string
 	Name       string
@@ -132,6 +186,7 @@ type MinigameServer struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	ImageID   string
+	FlavorID  string
 }
 
 type SchemaMigration struct {

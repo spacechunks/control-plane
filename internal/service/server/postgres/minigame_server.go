@@ -18,6 +18,7 @@ type minigameServerRelationsRow struct {
 	Server  query.MinigameServer
 	Cluster query.Cluster
 	Image   query.Image
+	Flavor  query.Flavor
 }
 
 func (db DB) CreateMinigameServer(
@@ -43,6 +44,7 @@ func (db DB) CreateMinigameServer(
 			UpdatedAt: args.UpdatedAt,
 			ClusterID: new(args.ClusterID),
 			ImageID:   args.ImageID,
+			FlavorID:  args.FlavorID,
 		}
 
 		if err := q.CreateMinigameServer(ctx, params); err != nil {
@@ -65,6 +67,7 @@ func (db DB) CreateMinigameServer(
 			Server:  r.MinigameServer,
 			Cluster: r.Cluster,
 			Image:   r.Image,
+			Flavor:  r.Flavor,
 		})
 		if err != nil {
 			return fmt.Errorf("to domain: %w", err)
@@ -98,6 +101,7 @@ func (db DB) MinigameServerByID(ctx context.Context, id string) (server.Minigame
 		Server:  r.MinigameServer,
 		Cluster: r.Cluster,
 		Image:   r.Image,
+		Flavor:  r.Flavor,
 	})
 	if err != nil {
 		return server.Minigame{}, fmt.Errorf("to domain: %w", err)
@@ -162,6 +166,7 @@ func (db DB) UpdateMinigameServer(
 			Server:  r.MinigameServer,
 			Cluster: r.Cluster,
 			Image:   r.Image,
+			Flavor:  r.Flavor,
 		})
 		if err != nil {
 			return fmt.Errorf("to domain: %w", err)
@@ -194,6 +199,7 @@ func (db DB) DeleteMinigameServer(ctx context.Context, id string) (server.Miniga
 			Server:  r.MinigameServer,
 			Cluster: r.Cluster,
 			Image:   r.Image,
+			Flavor:  r.Flavor,
 		})
 		if err != nil {
 			return fmt.Errorf("to domain: %w", err)

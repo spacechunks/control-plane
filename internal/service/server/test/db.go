@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spacechunks/control-plane/internal/service/server/flavor"
 	"github.com/spacechunks/control-plane/internal/service/server/image"
 	"github.com/spacechunks/control-plane/internal/service/server/kube"
 	"github.com/spacechunks/control-plane/internal/service/server/server"
@@ -18,9 +19,9 @@ func InsertServers(t *testing.T, servers ...server.Minigame) {
 		ctx = context.Background()
 		q   = `
 INSERT INTO minigame_server
-    (id, name, state, labels, created_at, updated_at, cluster_id, image_id)
+    (id, name, state, labels, created_at, updated_at, cluster_id, image_id, flavor_id)
 VALUES
-    ($1, $2, $3, $4, $5, $6, $7, $8);
+    ($1, $2, $3, $4, $5, $6, $7, $8, $9);
 `
 		conn = testdb.New(t)
 	)
@@ -37,6 +38,7 @@ VALUES
 			s.UpdatedAt,
 			s.Cluster.ID,
 			s.Image.ID,
+			s.Flavor.ID,
 		)
 		require.NoError(t, err)
 
@@ -80,6 +82,36 @@ VALUES
 			img.PushedAt,
 			img.CreatedAt,
 			img.UpdatedAt,
+		)
+		require.NoError(t, err)
+	}
+}
+
+func InsertFlavors(t *testing.T, flavors ...flavor.Flavor) {
+	var (
+		ctx = context.Background()
+		q   = `
+INSERT INTO flavor
+    (id, name, description, memory, cpu, arch, supervisor_image, created_at, updated_at)
+VALUES
+    ($1, $2, $3, $4, $5, $6, $7, $8, $9);
+`
+		conn = testdb.New(t)
+	)
+
+	for _, f := range flavors {
+		_, err := conn.Exec(
+			ctx,
+			q,
+			f.ID,
+			f.Name,
+			f.Description,
+			f.Memory,
+			f.CPU,
+			strings.ToUpper(f.Arch.String()),
+			f.SupervisorImage,
+			f.CreatedAt,
+			f.UpdatedAt,
 		)
 		require.NoError(t, err)
 	}

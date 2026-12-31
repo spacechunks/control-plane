@@ -4,18 +4,20 @@
 
 -- name: CreateMinigameServer :exec
 INSERT INTO minigame_server
-    (id, name, state, labels, address, port, created_at, updated_at, cluster_id, image_id)
+    (id, name, state, labels, address, port, created_at, updated_at, cluster_id, image_id, flavor_id)
 VALUES
-    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
+    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
 
 -- name: MinigameServerByID :one
 SELECT
     sqlc.embed(minigame_server),
     sqlc.embed(cluster),
-    sqlc.embed(image)
+    sqlc.embed(image),
+    sqlc.embed(flavor)
 FROM minigame_server
     JOIN cluster ON cluster.id = minigame_server.cluster_id
     JOIN image ON image.id = minigame_server.image_id
+    JOIN flavor ON flavor.id = minigame_server.flavor_id
 WHERE minigame_server.id = $1;
 
 -- name: UpdateServer :exec
@@ -70,3 +72,13 @@ DELETE FROM image WHERE id = $1;
 
 -- name: ListImages :many
 SELECT * FROM image ORDER BY created_at DESC;
+
+--
+-- FLAVOR
+--
+
+-- name: ListFlavors :many
+SELECT * FROM flavor ORDER BY created_at DESC;
+
+-- name: FlavorByID :one
+SELECT * FROM flavor WHERE id = $1;

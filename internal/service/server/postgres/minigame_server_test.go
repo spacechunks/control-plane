@@ -32,6 +32,7 @@ func TestCreateMinigameServer(t *testing.T) {
 
 	test.InsertClusters(t, fixture.Cluster())
 	test.InsertImages(t, expected.Image)
+	test.InsertFlavors(t, expected.Flavor)
 
 	args := server.CreateMinigameServerDBArgs{
 		ID:        expected.ID,
@@ -40,6 +41,7 @@ func TestCreateMinigameServer(t *testing.T) {
 		Labels:    expected.Labels,
 		ClusterID: fixture.Cluster().ID,
 		ImageID:   expected.Image.ID,
+		FlavorID:  expected.Flavor.ID,
 		CreatedAt: expected.CreatedAt,
 		UpdatedAt: expected.UpdatedAt,
 	}
@@ -74,6 +76,7 @@ func TestMinigameServerByID(t *testing.T) {
 
 	test.InsertClusters(t, fixture.Cluster())
 	test.InsertImages(t, expected.Image)
+	test.InsertFlavors(t, expected.Flavor)
 	test.InsertServers(t, expected)
 
 	actual, err := pg.MinigameServerByID(ctx, expected.ID)
@@ -153,6 +156,7 @@ func TestUpdateMinigameServer(t *testing.T) {
 
 			test.InsertClusters(t, fixture.Cluster())
 			test.InsertImages(t, fixture.Image())
+			test.InsertFlavors(t, fixture.Flavor())
 			test.InsertServers(t, fixture.Server())
 
 			jobCfg := queue.JobInsertConfig{
@@ -186,6 +190,7 @@ func TestDeleteMinigameServer(t *testing.T) {
 
 	test.InsertClusters(t, fixture.Cluster())
 	test.InsertImages(t, fixture.Image())
+	test.InsertFlavors(t, fixture.Flavor())
 	test.InsertServers(t, expected)
 
 	actual, err := pg.DeleteMinigameServer(ctx, expected.ID)

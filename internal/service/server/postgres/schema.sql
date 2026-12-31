@@ -16,6 +16,16 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
+-- Name: flavor_arch; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.flavor_arch AS ENUM (
+    'AMD64',
+    'ARM64'
+);
+
+
+--
 -- Name: image_state; Type: TYPE; Schema: public; Owner: -
 --
 
@@ -59,6 +69,23 @@ CREATE TABLE public.cluster (
 
 
 --
+-- Name: flavor; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.flavor (
+    id uuid NOT NULL,
+    name character varying(256) DEFAULT ''::character varying NOT NULL,
+    description text,
+    memory character varying(64) NOT NULL,
+    cpu real NOT NULL,
+    arch public.flavor_arch NOT NULL,
+    supervisor_image character varying(512) NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: image; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -88,7 +115,8 @@ CREATE TABLE public.minigame_server (
     cluster_id uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    image_id uuid NOT NULL
+    image_id uuid NOT NULL,
+    flavor_id uuid NOT NULL
 );
 
 
@@ -107,6 +135,14 @@ CREATE TABLE public.schema_migrations (
 
 ALTER TABLE ONLY public.cluster
     ADD CONSTRAINT cluster_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: flavor flavor_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.flavor
+    ADD CONSTRAINT flavor_pkey PRIMARY KEY (id);
 
 
 --
@@ -131,6 +167,14 @@ ALTER TABLE ONLY public.schema_migrations
 
 ALTER TABLE ONLY public.minigame_server
     ADD CONSTRAINT server_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: minigame_server minigame_server_flavor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.minigame_server
+    ADD CONSTRAINT minigame_server_flavor_id_fkey FOREIGN KEY (flavor_id) REFERENCES public.flavor(id);
 
 
 --
@@ -166,4 +210,6 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261220162311'),
     ('20261227141727'),
     ('20261231120000'),
-    ('20261231130000');
+    ('20261231130000'),
+    ('20261231140000'),
+    ('20261231150000');

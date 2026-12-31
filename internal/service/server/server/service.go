@@ -14,10 +14,10 @@ import (
 )
 
 type CreateMinigameServerArgs struct {
-	Name    string
-	Labels  map[string]string
-	ImageID string
-	// flavor
+	Name     string
+	Labels   map[string]string
+	ImageID  string
+	FlavorID string
 }
 
 type Service interface {
@@ -68,6 +68,7 @@ func (s Backend) CreateMinigameServer(ctx context.Context, args CreateMinigameSe
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		ImageID:   args.ImageID,
+		FlavorID:  args.FlavorID,
 	}
 
 	server, err := s.minigameServerRepo.CreateMinigameServer(ctx, dbArgs, &queue.JobInsertConfig{

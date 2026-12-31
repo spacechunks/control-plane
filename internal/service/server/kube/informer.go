@@ -16,12 +16,15 @@ import (
 
 type PodDeleteHandler func(pod *corev1.Pod)
 
+type ContainerExitHandler func(pod *corev1.Pod)
+
 type Informer struct {
 	logger         *slog.Logger
 	clientset      *kubernetes.Clientset
 	namespace      string
 	labelSelector  map[string]string
 	deleteHandlers []PodDeleteHandler
+	exitHandlers   []ContainerExitHandler
 	mu             sync.Mutex
 	factory        informers.SharedInformerFactory
 }
@@ -45,6 +48,17 @@ func (i *Informer) AddPodDeleteHandler(handlers ...PodDeleteHandler) {
 	i.deleteHandlers = handlers
 }
 
+func (i *Informer) AddContainerExitHandler(handlers ...ContainerExitHandler) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+
+	if i.factory != nil {
+		return
+	}
+
+	i.exitHandlers = handlers
+}
+
 func (i *Informer) Start(ctx context.Context) error {
 	i.mu.Lock()
 	defer i.mu.Unlock()
@@ -62,6 +76,7 @@ func (i *Informer) Start(ctx context.Context) error {
 
 	_, err := podInformer.AddTypedEventHandler(cache.TypedResourceEventHandlerFuncs[*corev1.Pod]{
 		DeleteFunc: i.handlePodDelete,
+		UpdateFunc: i.handlePodUpdate,
 	})
 	if err != nil {
 		return fmt.Errorf("add event handler: %w", err)
@@ -97,4 +112,27 @@ func (i *Informer) handlePodDelete(deleted cache.DeletedObject[*corev1.Pod]) {
 	for _, h := range i.deleteHandlers {
 		h(pod)
 	}
+}
+
+func (i *Informer) handlePodUpdate(oldPod, newPod *corev1.Pod) {
+	// only fire once, right when a container transitions into the
+	// terminated state. afterwards the pod keeps being updated (e.g.
+	// once the owning job's TTL kicks in), which would otherwise
+	// trigger the handlers repeatedly for the same exit.
+	if hasExitedContainer(oldPod) || !hasExitedContainer(newPod) {
+		return
+	}
+
+	for _, h := range i.exitHandlers {
+		h(newPod)
+	}
+}
+
+func hasExitedContainer(pod *corev1.Pod) bool {
+	for _, cs := range pod.Status.ContainerStatuses {
+		if cs.State.Terminated != nil {
+			return true
+		}
+	}
+	return false
 }
