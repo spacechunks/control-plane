@@ -80,7 +80,7 @@ dev-start:
 
 .PHONY: dev-create-image
 dev-create-image: $(PAPER_JAR)
-	@go run ./cmd/genociartifact -dir $(PAPER_ROOT) -out $(IMAGE_FILE) -tag latest -version $(MC_VERSION) -cmd "java -h"
+	@go run ./cmd/genociartifact -dir $(PAPER_ROOT) -out $(IMAGE_FILE) -tag latest -version $(MC_VERSION)
 	@./dev/upload-image.sh $(IMAGE_FILE)
 
 $(PAPER_JAR):
