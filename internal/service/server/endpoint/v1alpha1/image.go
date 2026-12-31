@@ -16,8 +16,20 @@ import (
 )
 
 func (s Handler) ListImages(ctx context.Context, req serverv1alpha1.ListImagesRequestObject) (serverv1alpha1.ListImagesResponseObject, error) {
-	//TODO implement me
-	panic("implement me")
+	imgs, err := s.imageService.ListImages(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	ret := make([]serverv1alpha1.Image, 0, len(imgs))
+	for _, i := range imgs {
+		ret = append(ret, codec.ImageToTransport(i))
+	}
+
+	return serverv1alpha1.ListImages200JSONResponse{
+		Images: ret,
+	}, nil
+
 }
 
 func (s Handler) CreateImage(ctx context.Context, req serverv1alpha1.CreateImageRequestObject) (serverv1alpha1.CreateImageResponseObject, error) {

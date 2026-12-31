@@ -57,6 +57,48 @@ func TestGetImage(t *testing.T) {
 	}
 }
 
+func TestListImages(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx  = context.Background()
+		pg   = runDB(t)
+		img1 = fixture.Image(func(i *image.Image) {
+			i.ID = "22bf2929-8e34-4d52-baea-ee15290220d9"
+			i.CreatedAt = time.Date(2026, 2, 28, 10, 26, 0, 0, time.UTC)
+		})
+		img2 = fixture.Image(func(i *image.Image) {
+			i.ID = "aa4fe36e-cf69-45f6-9f82-8e6a4e3bda69"
+			i.Name = "test-img-2"
+			i.CreatedAt = time.Date(2026, 3, 1, 10, 26, 0, 0, time.UTC)
+		})
+		// img2 was created after img1, so it is expected to be listed first.
+		expected = []image.Image{img2, img1}
+	)
+
+	test.InsertImages(t, img1, img2)
+
+	actual, err := pg.ListImages(ctx)
+	require.NoError(t, err)
+
+	if d := cmp.Diff(expected, actual); d != "" {
+		t.Fatalf("mismatch (-want +got):\n%s", d)
+	}
+}
+
+func TestListImagesEmpty(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx = context.Background()
+		pg  = runDB(t)
+	)
+
+	actual, err := pg.ListImages(ctx)
+	require.NoError(t, err)
+	require.Empty(t, actual)
+}
+
 func TestUpdateImage(t *testing.T) {
 	now := time.Now()
 	tc := []struct {

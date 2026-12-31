@@ -52,7 +52,27 @@ func (db DB) DeleteImage(ctx context.Context, id string) (image.Image, error) {
 }
 
 func (db DB) ListImages(ctx context.Context) ([]image.Image, error) {
-	return nil, nil
+	release, q, err := db.queries(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("queries: %w", err)
+	}
+	defer release()
+
+	imgs, err := q.ListImages(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list: %w", err)
+	}
+
+	ret := make([]image.Image, 0, len(imgs))
+	for _, i := range imgs {
+		img, err := toDomainImage(i)
+		if err != nil {
+			return nil, fmt.Errorf("to domain: %w", err)
+		}
+		ret = append(ret, img)
+	}
+
+	return ret, nil
 }
 
 func (db DB) GetImage(ctx context.Context, id string) (image.Image, error) {

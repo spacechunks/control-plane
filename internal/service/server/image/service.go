@@ -77,8 +77,7 @@ func (b Backend) DeleteImage(ctx context.Context, id string) (Image, error) {
 }
 
 func (b Backend) ListImages(ctx context.Context) ([]Image, error) {
-	//TODO implement me
-	panic("implement me")
+	return b.imgRepo.ListImages(ctx)
 }
 
 func (b Backend) ImageByID(ctx context.Context, id string) (Image, error) {
