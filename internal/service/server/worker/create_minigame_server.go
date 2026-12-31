@@ -28,7 +28,6 @@ type CreateMinigameServerWorker struct {
 	imagePullSecretName                   string
 	supervisorEmptyServerTimeout          time.Duration
 	supervisorPlayerMonUnreachableTimeout time.Duration
-	supervisorImage                       string
 	imageRegistryEndpoint                 string
 }
 
@@ -43,7 +42,6 @@ func NewCreateMinigameServerWorker(
 	imagePullSecretName string,
 	serverMonPlayerCheckInterval time.Duration,
 	supervisorPlayerMonUnreachableTimeout time.Duration,
-	serverMonImage string,
 	imageRegistryEndpoint string,
 ) *CreateMinigameServerWorker {
 	return &CreateMinigameServerWorker{
@@ -57,7 +55,6 @@ func NewCreateMinigameServerWorker(
 		imagePullSecretName:                   imagePullSecretName,
 		supervisorEmptyServerTimeout:          serverMonPlayerCheckInterval,
 		supervisorPlayerMonUnreachableTimeout: supervisorPlayerMonUnreachableTimeout,
-		supervisorImage:                       serverMonImage,
 		imageRegistryEndpoint:                 imageRegistryEndpoint,
 	}
 }
@@ -131,6 +128,7 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 	var (
 		labels = map[string]string{
 			"server.chunks.cloud/minigame-server-id": serv.ID,
+			"app.kubernetes.io/managed-by":           "chunks.cloud",
 		}
 		jobArgs = riverJob.Args
 	)
@@ -148,7 +146,7 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 		Labels:                                labels,
 		SupervisorEmptyServerTimeout:          w.supervisorEmptyServerTimeout,
 		SupervisorPlayerMonUnreachableTimeout: w.supervisorPlayerMonUnreachableTimeout,
-		SupervisorImage:                       w.supervisorImage,
+		SupervisorImage:                       serv.Flavor.SupervisorImage,
 	}
 
 	if err := kubeSvc.CreateJob(ctx, createJobArgs); err != nil {
@@ -236,7 +234,7 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 		}
 
 		defer stream.Close()
-		paperServerReadyRegex := regexp.MustCompile(`Done \(\d+\.\d+s\)! For help, type "help"`)
+		paperServerReadyRegex := regexp.MustCompile(`Done \(\d+\.\d+s\)! For help, type \\"help\\"`)
 
 		r := server.NewLogWatcher(stream, paperServerReadyRegex)
 

@@ -18,6 +18,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/spacechunks/control-plane/internal/queue"
 	endpointv1alpha1 "github.com/spacechunks/control-plane/internal/service/server/endpoint/v1alpha1"
+	"github.com/spacechunks/control-plane/internal/service/server/flavor"
 	"github.com/spacechunks/control-plane/internal/service/server/image"
 	"github.com/spacechunks/control-plane/internal/service/server/kube"
 	"github.com/spacechunks/control-plane/internal/service/server/postgres"
@@ -35,7 +36,6 @@ type Config struct {
 	ImagePullSecretName                   string          `env:"IMAGE_PULL_SECRET_NAME"`
 	SupervisorEmptyServerTimeout          time.Duration   `env:"SUPERVISOR_EMPTY_SERVER_TIMEOUT,required"`
 	SupervisorPlayerMonUnreachableTimeout time.Duration   `env:"SUPERVISOR_PLAYERMON_ENDPOINT_UNREACHABLE_TIMEOUT,required"`
-	SupervisorImage                       string          `env:"SUPERVISOR_IMAGE,required"`
 	ImageS3Bucket                         string          `env:"IMAGE_S3_BUCKET,required"`
 	ImageS3Region                         string          `env:"IMAGE_S3_REGION"`
 	ImageS3Endpoint                       string          `env:"IMAGE_S3_ENDPOINT"`
@@ -127,7 +127,6 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 			cfg.ImagePullSecretName,
 			cfg.SupervisorEmptyServerTimeout,
 			cfg.SupervisorPlayerMonUnreachableTimeout,
-			cfg.SupervisorImage,
 			cfg.ImageRepositoryEndpoint,
 		)
 
@@ -191,7 +190,9 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 			q,
 		)
 
-		serverHandler = endpointv1alpha1.NewHandler(serverService, imgService)
+		flavorService = flavor.NewService(pg)
+
+		serverHandler = endpointv1alpha1.NewHandler(serverService, imgService, flavorService)
 		lis           = server.NewPodDeletionListener(
 			logger.With("component", "pod-deletion-listener"),
 			serverService,

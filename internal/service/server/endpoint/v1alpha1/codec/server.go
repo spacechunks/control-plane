@@ -7,10 +7,11 @@ import (
 
 func MinigameServerToTransport(s server.Minigame) serverv1alpha1.MinigameServer {
 	ret := serverv1alpha1.MinigameServer{
-		Id:      s.ID,
-		Name:    s.Name,
-		ImageId: s.Image.ID,
-		State:   serverv1alpha1.ServerState(s.State),
+		Id:       s.ID,
+		Name:     s.Name,
+		ImageId:  s.Image.ID,
+		FlavorId: s.Flavor.ID,
+		State:    serverv1alpha1.ServerState(s.State),
 	}
 
 	if len(s.Labels) > 0 {

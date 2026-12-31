@@ -11,6 +11,7 @@ func Server(mod ...func(s *server.Minigame)) server.Minigame {
 		ID:     "019532bb-2bd3-73ea-afc2-99f368a3eb97",
 		Name:   "test-server",
 		Image:  Image(),
+		Flavor: Flavor(),
 		Labels: map[string]string{"k": "v"},
 		Network: &server.Network{
 			Addr: "example.com",

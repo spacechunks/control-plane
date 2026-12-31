@@ -21,9 +21,10 @@ func (s Handler) CreateMinigameServer(
 	req serverv1alpha1.CreateMinigameServerRequestObject,
 ) (serverv1alpha1.CreateMinigameServerResponseObject, error) {
 	args := server.CreateMinigameServerArgs{
-		Name:    req.Body.Name,
-		Labels:  ptr.Deref(req.Body.Labels),
-		ImageID: req.Body.ImageId,
+		Name:     req.Body.Name,
+		Labels:   ptr.Deref(req.Body.Labels),
+		ImageID:  req.Body.ImageId,
+		FlavorID: req.Body.FlavorId,
 	}
 
 	serv, err := s.serverService.CreateMinigameServer(ctx, args)

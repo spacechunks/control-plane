@@ -3,6 +3,7 @@ package server
 import (
 	"time"
 
+	"github.com/spacechunks/control-plane/internal/service/server/flavor"
 	"github.com/spacechunks/control-plane/internal/service/server/image"
 	"github.com/spacechunks/control-plane/internal/service/server/kube"
 )
@@ -26,6 +27,7 @@ type Minigame struct {
 	Name      string
 	Labels    map[string]string
 	Image     image.Image
+	Flavor    flavor.Flavor
 	Network   *Network
 	State     ServerState
 	Cluster   kube.Cluster

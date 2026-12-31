@@ -10,6 +10,7 @@ import (
 	serverapiv1alpha1 "github.com/spacechunks/control-plane/api/server/v1alpha1"
 	apierr "github.com/spacechunks/control-plane/internal/error"
 	"github.com/spacechunks/control-plane/internal/httphelper"
+	"github.com/spacechunks/control-plane/internal/service/server/flavor"
 	"github.com/spacechunks/control-plane/internal/service/server/image"
 	"github.com/spacechunks/control-plane/internal/service/server/server"
 )
@@ -19,12 +20,14 @@ var _ serverapiv1alpha1.StrictServerInterface = (*Handler)(nil)
 type Handler struct {
 	serverService server.Service
 	imageService  image.Service
+	flavorService flavor.Service
 }
 
-func NewHandler(serverService server.Service, imageService image.Service) *Handler {
+func NewHandler(serverService server.Service, imageService image.Service, flavorService flavor.Service) *Handler {
 	return &Handler{
 		serverService: serverService,
 		imageService:  imageService,
+		flavorService: flavorService,
 	}
 }
 

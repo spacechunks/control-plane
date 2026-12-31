@@ -36,10 +36,14 @@ func (l PodDeletionListener) Start(ctx context.Context) error {
 
 	for clusterName, set := range l.clusterSet {
 		i := kube.NewInformer(set, l.namespace, map[string]string{
-			"chunks.cloud/server-type": "minigame",
+			"app.kubernetes.io/managed-by": "chunks.cloud",
 		})
 
 		i.AddPodDeleteHandler(func(pod *corev1.Pod) {
+			l.podDeleteHandler(clusterName, pod)
+		})
+
+		i.AddContainerExitHandler(func(pod *corev1.Pod) {
 			l.podDeleteHandler(clusterName, pod)
 		})
 
@@ -74,7 +78,7 @@ func (l PodDeletionListener) podDeleteHandler(clusterName string, pod *corev1.Po
 		return
 	}
 
-	l.logger.ErrorContext(ctx, "deleting server", "server_id", id)
+	l.logger.InfoContext(ctx, "deleting server", "server_id", id)
 
 	// FIXME: right now this thing has a big flaw: if this call errors, the pod is gone, but the db entry is still
 	//        present. right now, we don't care about this, but this might need fixing at some point.

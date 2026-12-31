@@ -24,7 +24,6 @@ services:
       SERVER_IMAGE_REGISTRY_USERNAME: chunks
       SERVER_IMAGE_REGISTRY_PASSWORD: cloud
       SERVER_IMAGE_REPOSITORY_ENDPOINT: registry:5000/images
-      SERVER_SUPERVISOR_IMAGE: ghcr.io/spacechunks/supervisor:20504e640fef5833eb322d4f13648c7bb7c6787d
     ports:
       - "8080:8080"
     networks:

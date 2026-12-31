@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/spacechunks/control-plane/internal/service/server/flavor"
 	"github.com/spacechunks/control-plane/internal/service/server/image"
 	"github.com/spacechunks/control-plane/internal/service/server/kube"
 	"github.com/spacechunks/control-plane/internal/service/server/postgres/query"
@@ -28,6 +29,7 @@ func toDomainServer(r minigameServerRelationsRow) (server.Minigame, error) {
 		Labels:    labels,
 		State:     server.ServerState(strings.ToLower(string(r.Server.State))),
 		Image:     img,
+		Flavor:    toDomainFlavor(r.Flavor),
 		CreatedAt: r.Server.CreatedAt.UTC(),
 		UpdatedAt: r.Server.UpdatedAt.UTC(),
 		Cluster: kube.Cluster{
@@ -66,4 +68,18 @@ func toDomainImage(img query.Image) (image.Image, error) {
 		CreatedAt:  img.CreatedAt,
 		UpdatedAt:  img.UpdatedAt,
 	}, nil
+}
+
+func toDomainFlavor(f query.Flavor) flavor.Flavor {
+	return flavor.Flavor{
+		ID:              f.ID,
+		Name:            f.Name,
+		Description:     f.Description,
+		Memory:          f.Memory,
+		CPU:             f.Cpu,
+		Arch:            flavor.Arch(strings.ToLower(string(f.Arch))),
+		SupervisorImage: f.SupervisorImage,
+		CreatedAt:       f.CreatedAt,
+		UpdatedAt:       f.UpdatedAt,
+	}
 }
