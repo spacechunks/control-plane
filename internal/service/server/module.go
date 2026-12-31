@@ -71,6 +71,7 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 		awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
 			cfg.ImageS3AccessKey, cfg.ImageS3SecretKey, "",
 		)),
+		awsconfig.WithResponseChecksumValidation(aws.ResponseChecksumValidationWhenRequired),
 	)
 	if err != nil {
 		return fmt.Errorf("load aws config: %w", err)
