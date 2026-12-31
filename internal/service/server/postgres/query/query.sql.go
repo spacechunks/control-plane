@@ -174,6 +174,42 @@ func (q *Queries) ImageByID(ctx context.Context, id string) (Image, error) {
 	return i, err
 }
 
+const listImages = `-- name: ListImages :many
+SELECT id, name, labels, uploaded_at, pushed_at, created_at, updated_at, state FROM image ORDER BY created_at DESC
+`
+
+// ListImages
+//
+//	SELECT id, name, labels, uploaded_at, pushed_at, created_at, updated_at, state FROM image ORDER BY created_at DESC
+func (q *Queries) ListImages(ctx context.Context) ([]Image, error) {
+	rows, err := q.db.Query(ctx, listImages)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Image
+	for rows.Next() {
+		var i Image
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Labels,
+			&i.UploadedAt,
+			&i.PushedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.State,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const minigameServerByID = `-- name: MinigameServerByID :one
 SELECT
     minigame_server.id, minigame_server.name, minigame_server.state, minigame_server.labels, minigame_server.address, minigame_server.port, minigame_server.cluster_id, minigame_server.created_at, minigame_server.updated_at, minigame_server.image_id,
