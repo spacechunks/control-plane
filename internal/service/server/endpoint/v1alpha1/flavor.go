@@ -35,5 +35,7 @@ func (s Handler) GetFlavors(
 		return nil, err
 	}
 
-	return serverv1alpha1.GetFlavors200JSONResponse(codec.FlavorToTransport(f)), nil
+	return serverv1alpha1.GetFlavors200JSONResponse{
+		Flavor: codec.FlavorToTransport(f),
+	}, nil
 }
