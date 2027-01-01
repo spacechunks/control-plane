@@ -1,0 +1,58 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - exhaustive
+    - gomodguard
+    - govet
+    - ineffassign
+    - lll
+    - misspell
+    - rowserrcheck
+    - staticcheck
+    - unparam
+    - unused
+    - whitespace
+  settings:
+    exhaustive:
+      default-signifies-exhaustive: true
+    lll:
+      line-length: 120
+    misspell:
+      mode: restricted
+      locale: US
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      # kubeconfig test fixtures are embedded in a multi-line raw string, so
+      # an inline //nolint comment would corrupt the test data itself.
+      - path: internal/service/server/kube/util_test.go
+        linters:
+          - lll
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+      - vendor$
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    gofmt:
+      rewrite-rules:
+        - pattern: interface{}
+          replacement: any
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+      - vendor$

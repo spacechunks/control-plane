@@ -27,8 +27,16 @@ type UpdateMinigameServerDBArgs struct {
 }
 
 type MinigameRepository interface {
-	CreateMinigameServer(ctx context.Context, args CreateMinigameServerDBArgs, jobCfg *queue.JobInsertConfig) (Minigame, error)
+	CreateMinigameServer(
+		ctx context.Context,
+		args CreateMinigameServerDBArgs,
+		jobCfg *queue.JobInsertConfig,
+	) (Minigame, error)
 	MinigameServerByID(ctx context.Context, id string) (Minigame, error)
-	UpdateMinigameServer(ctx context.Context, args UpdateMinigameServerDBArgs, jobCfg *queue.JobInsertConfig) (Minigame, error)
+	UpdateMinigameServer(
+		ctx context.Context,
+		args UpdateMinigameServerDBArgs,
+		jobCfg *queue.JobInsertConfig,
+	) (Minigame, error)
 	DeleteMinigameServer(ctx context.Context, id string) (Minigame, error)
 }

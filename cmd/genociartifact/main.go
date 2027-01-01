@@ -18,7 +18,7 @@ func main() {
 		tag      = flag.String("tag", "latest", "tag to assign to the manifest inside the oci layout")
 		platform = flag.String("platform", "paper", "value for the image config's platform field")
 		version  = flag.String("version", "", "value for the image config's version field")
-		cmd      = flag.String("cmd", "java,-jar,server.jar,--nogui", "comma-separated command used to run the platform found in the root")
+		cmd      = flag.String("cmd", "java,-jar,server.jar,--nogui", "comma-separated command used to run the platform found in the root") //nolint:lll
 	)
 	flag.Parse()
 
