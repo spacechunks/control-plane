@@ -47,8 +47,40 @@ func (db DB) CreateImage(ctx context.Context, args image.CreateImageDBArgs) (ima
 }
 
 func (db DB) DeleteImage(ctx context.Context, id string) (image.Image, error) {
-	// TODO: image can only be deleted if there are no servers using it anymore
-	return image.Image{}, nil
+	var ret image.Image
+	if err := db.doTX(ctx, func(tx pgx.Tx, q *query.Queries) error {
+		img, err := db.imageByID(ctx, q, id)
+		if err != nil {
+			return fmt.Errorf("image by id: %w", err)
+		}
+
+		if err := q.DeleteImage(ctx, id); err != nil {
+			return fmt.Errorf("delete image: %w", err)
+		}
+
+		ret = img
+
+		return nil
+	}); err != nil {
+		return image.Image{}, err
+	}
+
+	return ret, nil
+}
+
+func (db DB) ServersByImage(ctx context.Context, imageID string) ([]string, error) {
+	release, q, err := db.queries(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("queries: %w", err)
+	}
+	defer release()
+
+	ids, err := q.ServersByImage(ctx, imageID)
+	if err != nil {
+		return nil, fmt.Errorf("servers by image: %w", err)
+	}
+
+	return ids, nil
 }
 
 func (db DB) ListImages(ctx context.Context) ([]image.Image, error) {

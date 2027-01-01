@@ -33,6 +33,7 @@ components:
       enum:
         - upload_pending
         - created
+        - deleting
         - error
 
     Image:

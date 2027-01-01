@@ -113,6 +113,9 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 			"delete_minigame_server_v1": {
 				MaxWorkers: cfg.MaxServerWorkers,
 			},
+			"delete_image_v1": {
+				MaxWorkers: cfg.MaxImageWorkers,
+			},
 		}
 		workers = river.NewWorkers()
 
@@ -145,6 +148,12 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 			cfg.ImageS3Bucket,
 			imgRegistry,
 		)
+
+		deleteImage = worker.NewDeleteImageWorker(
+			logger.With("component", "delete-image-worker"),
+			pg,
+			imgRegistry,
+		)
 	)
 
 	if err := river.AddWorkerSafely(workers, createMinigame); err != nil {
@@ -157,6 +166,10 @@ func Init(ctx context.Context, logger *slog.Logger, mux *http.ServeMux, cfg Conf
 
 	if err := river.AddWorkerSafely(workers, pushImage); err != nil {
 		return fmt.Errorf("add push image worker: %w", err)
+	}
+
+	if err := river.AddWorkerSafely(workers, deleteImage); err != nil {
+		return fmt.Errorf("add delete image worker: %w", err)
 	}
 
 	q, err = queue.NewRiverClient(logger.With("component", "server-river"), cfg.QueueConfig, pool, qs, workers)

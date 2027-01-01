@@ -17,4 +17,6 @@ var (
 	ErrFileFieldMissing  = apierr.BadRequest(fmt.Sprintf("file field missing"))
 	ErrNotZSTDCompressed = apierr.BadRequest("file is not zstd compressed")
 	ErrAlreadyUploaded   = apierr.Conflict("image already uploaded")
+	ErrImageInUse        = apierr.Conflict("image is still in use by one or more servers")
+	ErrImageDeleting     = apierr.Conflict("image is being deleted")
 )

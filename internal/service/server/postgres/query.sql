@@ -67,11 +67,14 @@ WHERE id = $5;
 -- name: ImageByID :one
 SELECT * FROM image WHERE id = $1;
 
--- DeleteImage :exec
+-- name: DeleteImage :exec
 DELETE FROM image WHERE id = $1;
 
 -- name: ListImages :many
 SELECT * FROM image ORDER BY created_at DESC;
+
+-- name: ServersByImage :many
+SELECT id FROM minigame_server WHERE image_id = $1;
 
 --
 -- FLAVOR

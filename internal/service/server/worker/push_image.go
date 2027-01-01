@@ -27,7 +27,10 @@ import (
 	"github.com/spacechunks/control-plane/internal/service/server/job"
 )
 
-var errInvalidImage = fmt.Errorf("invalid image")
+var (
+	errInvalidImage = fmt.Errorf("invalid image")
+	errImageGone    = fmt.Errorf("image no longer eligible for push")
+)
 
 type PushImageWorker struct {
 	river.WorkerDefaults[job.PushImage]
@@ -66,6 +69,11 @@ func (w PushImageWorker) Work(ctx context.Context, riverJob *river.Job[job.PushI
 
 	err := w.doWork(ctx, riverJob)
 
+	if err != nil && errors.Is(err, errImageGone) {
+		w.logger.InfoContext(ctx, "image no longer eligible for push, cancelling job", "image_id", id, "err", err)
+		return river.JobCancel(err)
+	}
+
 	if err != nil && errors.Is(err, errInvalidImage) {
 		w.logger.ErrorContext(ctx, "image validation failed", "image_id", id, "err", err)
 		// if job gets canceled because of running into a timeout the ctx will be canceled.
@@ -103,6 +111,13 @@ func (w PushImageWorker) Work(ctx context.Context, riverJob *river.Job[job.PushI
 func (w PushImageWorker) doWork(ctx context.Context, riverJob *river.Job[job.PushImage]) error {
 	id := riverJob.Args.ImageID
 
+	if _, err := w.imgRepo.GetImage(ctx, id); err != nil {
+		if errors.Is(err, image.ErrImageNotFound) {
+			return fmt.Errorf("%w: image not found", errImageGone)
+		}
+		return fmt.Errorf("get image: %w", err)
+	}
+
 	dst, err := w.registry.Repository(ctx, "images/"+id)
 	if err != nil {
 		return fmt.Errorf("repository: %w", err)
@@ -128,6 +143,18 @@ func (w PushImageWorker) doWork(ctx context.Context, riverJob *river.Job[job.Pus
 		Key:    aws.String("images/" + id),
 	}); err != nil && !isNotFound(err) {
 		return fmt.Errorf("delete object: %w", err)
+	}
+
+	img, err := w.imgRepo.GetImage(ctx, id)
+	if err != nil {
+		if errors.Is(err, image.ErrImageNotFound) {
+			return fmt.Errorf("%w: image not found", errImageGone)
+		}
+		return fmt.Errorf("get image: %w", err)
+	}
+
+	if img.State == image.StateDeleting {
+		return fmt.Errorf("%w: image is being deleted", errImageGone)
 	}
 
 	now := time.Now()

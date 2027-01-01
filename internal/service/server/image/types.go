@@ -11,6 +11,7 @@ func (s State) String() string {
 const (
 	StateUploadPending State = "upload_pending"
 	StateCreated       State = "created"
+	StateDeleting      State = "deleting"
 	StateError         State = "error"
 )
 

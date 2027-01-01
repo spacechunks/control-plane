@@ -44,6 +44,7 @@ func (e FlavorArch) Valid() bool {
 // Defines values for ImageState.
 const (
 	ImageStateCreated       ImageState = "created"
+	ImageStateDeleting      ImageState = "deleting"
 	ImageStateError         ImageState = "error"
 	ImageStateUploadPending ImageState = "upload_pending"
 )
@@ -52,6 +53,8 @@ const (
 func (e ImageState) Valid() bool {
 	switch e {
 	case ImageStateCreated:
+		return true
+	case ImageStateDeleting:
 		return true
 	case ImageStateError:
 		return true
@@ -150,7 +153,7 @@ type Flavor struct {
 	Description *string            `json:"description,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
 
-	// Memory Examples: 1GiB
+	// Memory Examples: 1gb
 	Memory string `json:"memory"`
 	Name   string `json:"name"`
 }
@@ -809,16 +812,16 @@ type DeleteImageResponseObject interface {
 	VisitDeleteImageResponse(w http.ResponseWriter) error
 }
 
-type DeleteImage200JSONResponse Image
+type DeleteImage202JSONResponse struct{ JobCreateResponseJSONResponse }
 
-func (response DeleteImage200JSONResponse) VisitDeleteImageResponse(w http.ResponseWriter) error {
+func (response DeleteImage202JSONResponse) VisitDeleteImageResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
+	w.WriteHeader(202)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -914,12 +917,18 @@ type UploadImageResponseObject interface {
 	VisitUploadImageResponse(w http.ResponseWriter) error
 }
 
-type UploadImage201Response struct {
-}
+type UploadImage202JSONResponse struct{ JobCreateResponseJSONResponse }
 
-func (response UploadImage201Response) VisitUploadImageResponse(w http.ResponseWriter) error {
-	w.WriteHeader(201)
-	return nil
+func (response UploadImage202JSONResponse) VisitUploadImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type UploadImage400JSONResponse struct{ BadRequestErrorJSONResponse }
@@ -1475,30 +1484,30 @@ func (sh *strictHandler) GetMinigameServer(w http.ResponseWriter, r *http.Reques
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"zFnbcts2E34VDP5/pje0JKduZqo7x208cuskk7RXiScDESsJDgmgAOjE9fDdOzhQEknw4ERyckcLwB6+",
-	"/XaxCz/gVORScOBG4/kDVqCl4BrcHy8IfQv/FKDN70oJZX9KBTfAjf0kUmYsJYYJPr3VgtvfdLqBnNiv",
-	"/ytY4Tn+33Qnf+pX9dRLK8sywRR0qpi0QvAc/7UBpLxGxDRi/I5kjE5wmeALwVcZS7+HJWlQrdFnZjbI",
-	"bAClhVLADdKGGEBi5X5UoEWhUnD2LrgBxUn2DtQdqCey+pwjFvQisJuQSJ2pdIIW1kim0ScAqdGGSAmc",
-	"8TXKQWuyBqQLKYUyzvgrsbxQQAy8DXR4lOlSCQnKME+iW7Ec8udKLLF1xgLOFFA8f++O3STY3EvAcyyW",
-	"t5CagUAB3YYAUQEacWEQfGHaO/VKmJei4PTpGdRrWJkETQ4tD/siJ2sIqddGNCNLyNwXoZRZdSR7U9sR",
-	"UNNGMb62vjdgTDAnOUR2NoLgdt1EjtfM3FGkbiezy0P4ORktxf5ot+Zrxtma5OCzqxOpVUbuhFrQKCZO",
-	"R8faE0Oc7Czd2RXzfsvdup8hh3vsemiw85qkG8bhRAGhZJlBKBd2c4Jgsp6gD9gVX5cTH93qBzzByYA7",
-	"bjXZGhTz4aVzte0EUelmiC3+7LndWSY4lYWLslA5MXiOV5kgZmciL/IlKNzMzBgVaE1OUTDa9tR6lQt1",
-	"b7fCF5LLzNr9Hp9eshf4JrJ9HAGcqsCCoMB7lnhEuiE8D4ABL3Iriaj8+Zk9ltPnZ1GLLsF8j5y9BNNM",
-	"2C79eW3fkCF1qS2LGsJipi0qf+tmpK7K0HPTQ5enLBoJdp3GqMC8czvLBBeSdjrRQ8LgRqUy2QNjX2Yn",
-	"mu8qSyteFjIThH6UwKnVvRWIE+zqSpSqV75taPQ3+p6nSEicNOIFVV0ccVV3xq+6ozvuhFERuBLLgH8M",
-	"4QrRPU0xGLdC9kDcoacKzgOOwhYhj+SKsAxoFMrrVk495pb8oS7PBHMwn4X6NBQH7+ursHls9PypngCG",
-	"FKniOPLWrhvTvvgoVaDjwEih9tOXcQPrSKWrRIQD3Ub08MplZZNiLt/9J4UMwmdX2lqzGF8JZzEzmV3z",
-	"etH5mwVO8B0o7VP57pRkckNOrWlCAieS4Tn+eXI6mVkviNk4QKbaHZ9W26cecre2BgeNhdJ1KZaO+E+m",
-	"zcuwJ6mPs89ms2+YY/YUMwO5Hteq7JGbKEXuW5GrxI6ZdV7/4Y7rIs+Jug/OotXWW0PWuibT7u5CcPrA",
-	"aNkJ4yUcCsUxGMVdTfDZ7KxLxNamaX2uqwN0CQaRgFAUIEs1RXIwYEP7/gEzq93Sr8r2uc/8XcyMKiDZ",
-	"c3CgbSxvYkFw5aKfxQu/5aAk3qkdxeHQ6A1QOAgdy+AE/zKbdWnehTX2gBJhP6tQqmJbWeOKp45guze7",
-	"hriCNi8EvT8YrSNDfFmWTQ6VR0ys2Hx+7HB4nYhwH5NYSLozYVuN3C0D7aj95n7fRe1IwFWjzQEL0sEA",
-	"9hDoXoSTznJ+dOhaw+WPiaK7EnoR/OYb4RE3gOP91E9I9ujhdXeVwb+dzuEymBeZYZIoM7UX3QklhvS2",
-	"SSyLPDf9qw09sQFToDVQ9PpigYgybEVSYx+VtnfoknHiXkD651WnJX7hDBXZ07Z1F2EeddQcQbLm/0W+",
-	"mtJns1+HT9X/83G4RPAE2ObCTxqFqOuxpbt6XznxC/3tTH0KPXBfkzeEj21wmg9IA51OU83XN+2VJKS3",
-	"cFSQXzeXhlqZhhPH7Gni7+6j8u7ZMGfb/3aKdxhN9PrBG8Pcke1HBOkD+HiAOceb91hkupuFIUcP2jV0",
-	"vA0feyp8JFRH6ArK8r8BAA==",
+	"zFndb9s2EP9XCG7AXhTb6bIC81varYGzpS3a7SkNClo820wlkiOptF6g/33gh2xLpj6S2sneHPF4H7/7",
+	"3fHI3ONU5FJw4Ebj6T1WoKXgGtwfrwj9AP8UoM3vSgllP6WCG+DG/iRSZiwlhgk+vtWC2286XUFO7K8f",
+	"FSzwFP8w3uof+1U99trKskwwBZ0qJq0SPMV/rQApbxExjRi/IxmjI1wm+LXgi4ylz+FJGkxr9JWZFTIr",
+	"QGmhFHCDtCEGkFi4jwq0KFQKzt8ZN6A4yT6CugP1RF6fc8SCXQRWCInUuUpHaGadZBp9AZAarYiUwBlf",
+	"ohy0JktAupBSKOOcvxTz1wqIgQ+BDg9yXSohQRnmSXQr5n3xXIo5tsFYwJkCiqfXbttNgs1aAp5iMb+F",
+	"1PQkCugmBYgK0IgLg+Ab0z6ot8K8EQWnT8+gTsfKJFhyaHnYZzlZQii9fUQzMofM/SKUMmuOZO9rEgE1",
+	"bRTjSxt7A8YEc5JDRLKRBCd1E9lec3NLkbqfzC734ed07Bn2W9stXzHOliQHX12tSC0ycifUjEYxcTZa",
+	"1p4Y4mTr6davWPQb7tbjDDXc4dd9g51XJF0xDicKCCXzDEK7sMIJgtFyhD5h13xdTXx2q5/wCCc94bjV",
+	"ZONQLIY3LtT9IIhKV31s8XvPrWSZ4FQWLstC5cTgKV5kgpiti7zI56BwszJjVKA1PUXB6H6kNqpcqLUV",
+	"hW8kl5n1+xqfLnc71VZ6WP6dpUCCoN8HlnhA2hE8D3gBL3Kriaj85ZndltOXZ1GPLsA8R8legGnWa5v9",
+	"vCbX50hd655HDWUx12ZVvHU3Utdk6LnpYMtT9owEu0FjUGI+OskywYWkrUF0kDCEUZlMdsDY1dmK5sfK",
+	"04qXhcwEoZ8lcGptbxRiW5cZGP/RdZgoay/9ANGYdPSap0hInDRSB1WHHHBot6ayOq1bTodBybgU85CK",
+	"GNgVuDuWYohulOzguQVSFZwHSIVtRx7UBWEZ0CiUV3vl9ZDz8n91jCaYg/kq1Je+PPhY3wbhodnzuzoS",
+	"GKqlyuPA87vuzP4RSKkCHQdGCrVbyYwbWEaaXqUibGh3ooNXrkCbFHOl738OKFvrFuML4TxmJrNr3i46",
+	"fz/DCb4DpX0p352STK7IqXVNSOBEMjzFP49ORxMbBTErB8hYu+3jSnzsIXdrS3DQWCjdvGLpiP9k2rwJ",
+	"Mkn9YvtiMvmOG82OYWYg18OGlh1yE6XIei9zldoht553f7jtushzotYhWLTYRGvI0s0mVfw3VroNwfE9",
+	"o2UrjBdwKBSHYBQPNcFnk7M2FRufxvUbXh2gCzCIBISiAFmqKZKDAZva63vMrHVLv6rap77ytzkzqoBk",
+	"J8CeAbK8iSXBtYtuFs+8yEFJvDU7iMNh5uuhcFA6lMEJ/mUyabO8TWvsKSXCflahVOU2wOZSK3QE251b",
+	"bMgraPNK0PXBaB25zpdl2eRQecTCit3Uj50ObxMR7nMSS0l7JWy6kTtlYD9rv7nv26zVgHvR7//+49Yj",
+	"+8vB8PIR6U7Aktbu3ILE4Si0d208aJc+GIquw3ci+N0N/gEN3dF47O8+duvhbbd1tb+dzf6ulheZYZIo",
+	"M7bn1gklhnROPSyLvCP9qw09sQlToDVQ9O71DBFl2IKkxr4WbY7EOePEvW1030Sdlfj50dczH1/6A+jX",
+	"/FfIo8l+Nvm1f1f9nx2HKxFPjU2V/KRR4IMe2qOrN5UTv9A9t9SvmwceYPKG8qGTTPPRqGekaZp5/HRe",
+	"aUJ6A0cF+VVzqW9maQRxzOEl/tR+xIqMjhJN9LrBG8LcgXNGBOlnGzgiQ8NDkWkfI/oCPeg80fIefOzr",
+	"3wOhOsK8UJb/DQA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

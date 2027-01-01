@@ -45,6 +45,10 @@ func (b Backend) SaveImage(ctx context.Context, id string, r io.Reader) error {
 		return ErrAlreadyUploaded
 	}
 
+	if img.State == StateDeleting {
+		return ErrImageDeleting
+	}
+
 	exists, err := b.objectExists(ctx, key)
 	if err != nil {
 		return fmt.Errorf("check existing object: %w", err)

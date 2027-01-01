@@ -60,6 +60,7 @@ const (
 	ImageStateUPLOADPENDING ImageState = "UPLOAD_PENDING"
 	ImageStateCREATED       ImageState = "CREATED"
 	ImageStateERROR         ImageState = "ERROR"
+	ImageStateDELETING      ImageState = "DELETING"
 )
 
 func (e *ImageState) Scan(src any) error {

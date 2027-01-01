@@ -30,4 +30,5 @@ type Repository interface {
 	ListImages(ctx context.Context) ([]Image, error)
 	GetImage(ctx context.Context, id string) (Image, error)
 	UpdateImage(ctx context.Context, args UpdateImageArgs, jobCfg *queue.JobInsertConfig) (Image, error)
+	ServersByImage(ctx context.Context, imageID string) ([]string, error)
 }

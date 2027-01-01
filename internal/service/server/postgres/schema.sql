@@ -32,7 +32,8 @@ CREATE TYPE public.flavor_arch AS ENUM (
 CREATE TYPE public.image_state AS ENUM (
     'UPLOAD_PENDING',
     'CREATED',
-    'ERROR'
+    'ERROR',
+    'DELETING'
 );
 
 
@@ -212,4 +213,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261231120000'),
     ('20261231130000'),
     ('20261231140000'),
-    ('20261231150000');
+    ('20261231150000'),
+    ('20270101000000');

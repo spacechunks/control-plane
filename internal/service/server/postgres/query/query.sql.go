@@ -141,6 +141,18 @@ func (q *Queries) CreateMinigameServer(ctx context.Context, arg CreateMinigameSe
 	return err
 }
 
+const deleteImage = `-- name: DeleteImage :exec
+DELETE FROM image WHERE id = $1
+`
+
+// DeleteImage
+//
+//	DELETE FROM image WHERE id = $1
+func (q *Queries) DeleteImage(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, deleteImage, id)
+	return err
+}
+
 const deleteMinigameServer = `-- name: DeleteMinigameServer :exec
 DELETE FROM minigame_server WHERE id = $1
 `
@@ -346,6 +358,33 @@ func (q *Queries) MinigameServerByID(ctx context.Context, id string) (MinigameSe
 		&i.Flavor.UpdatedAt,
 	)
 	return i, err
+}
+
+const serversByImage = `-- name: ServersByImage :many
+SELECT id FROM minigame_server WHERE image_id = $1
+`
+
+// ServersByImage
+//
+//	SELECT id FROM minigame_server WHERE image_id = $1
+func (q *Queries) ServersByImage(ctx context.Context, imageID string) ([]string, error) {
+	rows, err := q.db.Query(ctx, serversByImage, imageID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateImage = `-- name: UpdateImage :exec

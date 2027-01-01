@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/spacechunks/control-plane/internal/service/server/image"
+	"github.com/spacechunks/control-plane/internal/service/server/server"
 	"github.com/spacechunks/control-plane/internal/service/server/test"
 	"github.com/spacechunks/control-plane/internal/service/server/test/fixture"
 	"github.com/stretchr/testify/require"
@@ -161,4 +162,75 @@ func TestUpdateImage(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDeleteImage(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx      = context.Background()
+		pg       = runDB(t)
+		expected = fixture.Image()
+	)
+
+	test.InsertImages(t, expected)
+
+	actual, err := pg.DeleteImage(ctx, expected.ID)
+	require.NoError(t, err)
+
+	if d := cmp.Diff(expected, actual); d != "" {
+		t.Fatalf("mismatch (-want +got):\n%s", d)
+	}
+
+	_, err = pg.GetImage(ctx, expected.ID)
+	require.ErrorIs(t, err, image.ErrImageNotFound)
+}
+
+func TestDeleteImageNotFound(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx = context.Background()
+		pg  = runDB(t)
+	)
+
+	_, err := pg.DeleteImage(ctx, fixture.Image().ID)
+	require.ErrorIs(t, err, image.ErrImageNotFound)
+}
+
+func TestServersByImage(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx = context.Background()
+		pg  = runDB(t)
+		img = fixture.Image()
+	)
+
+	test.InsertClusters(t, fixture.Cluster())
+	test.InsertImages(t, img)
+	test.InsertFlavors(t, fixture.Flavor())
+	test.InsertServers(t, fixture.Server(func(s *server.Minigame) {
+		s.Image = img
+	}))
+
+	ids, err := pg.ServersByImage(ctx, img.ID)
+	require.NoError(t, err)
+	require.Equal(t, []string{fixture.Server().ID}, ids)
+}
+
+func TestServersByImageNone(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx = context.Background()
+		pg  = runDB(t)
+		img = fixture.Image()
+	)
+
+	test.InsertImages(t, img)
+
+	ids, err := pg.ServersByImage(ctx, img.ID)
+	require.NoError(t, err)
+	require.Empty(t, ids)
 }

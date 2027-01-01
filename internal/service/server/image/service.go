@@ -9,7 +9,9 @@ import (
 	"uuid"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/riverqueue/river"
 	"github.com/spacechunks/control-plane/internal/queue"
+	"github.com/spacechunks/control-plane/internal/service/server/job"
 )
 
 type CreateImageArgs struct {
@@ -68,9 +70,30 @@ func (b Backend) CreateImage(ctx context.Context, args CreateImageArgs) (Image, 
 }
 
 func (b Backend) DeleteImage(ctx context.Context, id string) (Image, error) {
-	img, err := b.imgRepo.DeleteImage(ctx, id)
+	servers, err := b.imgRepo.ServersByImage(ctx, id)
 	if err != nil {
-		return Image{}, err
+		return Image{}, fmt.Errorf("servers by image: %w", err)
+	}
+
+	if len(servers) > 0 {
+		return Image{}, ErrImageInUse
+	}
+
+	img, err := b.imgRepo.UpdateImage(ctx, UpdateImageArgs{
+		ID:        id,
+		State:     new(StateDeleting),
+		UpdatedAt: time.Now(),
+	}, &queue.JobInsertConfig{
+		InsertOpts: &river.InsertOpts{
+			Queue: "delete_image_v1",
+		},
+		Args: job.DeleteImage{
+			ImageID: id,
+		},
+		Fn: b.q.InsertJobTX,
+	})
+	if err != nil {
+		return Image{}, fmt.Errorf("update image: %w", err)
 	}
 
 	return img, nil

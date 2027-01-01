@@ -8,7 +8,7 @@ paths:
       operationId: list_flavors
       summary: List flavors
       tags:
-        - flavors
+        - Flavors
       responses:
         '200':
           description: OK
@@ -35,7 +35,7 @@ paths:
       operationId: get_flavors
       summary: Get a flavor
       tags:
-        - flavors
+        - Flavors
       responses:
         '200':
           description: OK
@@ -115,7 +115,7 @@ paths:
       operationId: create_image
       summary: Create an image
       tags:
-        - images
+        - Images
       requestBody:
         required: true
         content:
@@ -135,7 +135,7 @@ paths:
       operationId: list_images
       summary: List images
       tags:
-        - images
+        - Images
       responses:
         '200':
           description: OK
@@ -163,7 +163,7 @@ paths:
       operationId: get_image
       summary: Get an image
       tags:
-        - images
+        - Images
       responses:
         '200':
           description: OK
@@ -179,14 +179,10 @@ paths:
       operationId: delete_image
       summary: Deletes an image
       tags:
-        - images
+        - Images
       responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Image'
+        '202':
+          $ref: '#/components/responses/JobCreateResponse'
         '404':
           $ref: '#/components/responses/NotFoundError'
         '500':
@@ -202,7 +198,7 @@ paths:
       operationId: upload_image
       summary: Upload an image's contents
       tags:
-        - images
+        - Images
       requestBody:
         required: true
         content:
@@ -217,8 +213,8 @@ paths:
                   format: binary
                   description: zstd-compressed OCI artifact.
       responses:
-        '201':
-          description: Created
+        '202':
+          $ref: '#/components/responses/JobCreateResponse'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '404':
@@ -287,7 +283,7 @@ components:
         memory:
           type: string
           examples:
-            - 1GiB
+            - 1gb
         cpu:
           type: number
           format: float
@@ -372,6 +368,7 @@ components:
       enum:
         - upload_pending
         - created
+        - deleting
         - error
     Image:
       type: object

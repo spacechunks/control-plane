@@ -24,7 +24,7 @@ components:
         memory:
           type: string
           examples:
-            - 1GiB
+            - 1gb
         cpu:
           type: number
           format: float
