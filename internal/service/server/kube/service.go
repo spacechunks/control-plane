@@ -150,10 +150,10 @@ func (c Client) CreateJob(ctx context.Context, args CreateJobArgs) error {
 					Labels: args.Labels,
 				},
 				Spec: corev1.PodSpec{
-					// FIXME: remove once https://github.com/cri-o/cri-o/issues/10596 is fixed.
 					SecurityContext: &corev1.PodSecurityContext{
-						SeccompProfile: &corev1.SeccompProfile{
-							Type: corev1.SeccompProfileTypeUnconfined,
+						// FIXME: remove once https://github.com/cri-o/cri-o/issues/10596 is fixed.
+						AppArmorProfile: &corev1.AppArmorProfile{
+							Type: corev1.AppArmorProfileTypeUnconfined,
 						},
 					},
 					ImagePullSecrets: []corev1.LocalObjectReference{
