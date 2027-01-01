@@ -181,7 +181,7 @@ func (c Client) CreateJob(ctx context.Context, args CreateJobArgs) error {
 							Command: []string{
 								"sh",
 								"-c",
-								"apk add --no-cache tar zstd >/dev/null && tar --zstd -xf /image/*.tar.zst -C /opt/mc && cp /image/image-config.json /opt/mc/image-config.json",
+								"apk add --no-cache tar zstd >/dev/null && tar --zstd -xf /image/*.tar.zst -C /opt/mc && cp /image/image-config.json /opt/mc/image-config.json", //nolint:lll
 							},
 							VolumeMounts: []corev1.VolumeMount{
 								{

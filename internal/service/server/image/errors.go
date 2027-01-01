@@ -13,8 +13,8 @@ var (
 	ErrArchiveTooLarge  = apierr.BadRequest(
 		fmt.Sprintf("decompressed archive larger than %d bytes", int64(maxUncompressed)),
 	)
-	ErrInvalidImage      = apierr.BadRequest(fmt.Sprintf("invalid oci layout: missing index.json"))
-	ErrFileFieldMissing  = apierr.BadRequest(fmt.Sprintf("file field missing"))
+	ErrInvalidImage      = apierr.BadRequest("invalid oci layout: missing index.json")
+	ErrFileFieldMissing  = apierr.BadRequest("file field missing")
 	ErrNotZSTDCompressed = apierr.BadRequest("file is not zstd compressed")
 	ErrAlreadyUploaded   = apierr.Conflict("image already uploaded")
 	ErrImageInUse        = apierr.Conflict("image is still in use by one or more servers")

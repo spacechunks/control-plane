@@ -35,7 +35,7 @@ type Config struct {
 	MaxServerWorkers                      int             `env:"MAX_SERVER_WORKERS,required"`
 	ImagePullSecretName                   string          `env:"IMAGE_PULL_SECRET_NAME"`
 	SupervisorEmptyServerTimeout          time.Duration   `env:"SUPERVISOR_EMPTY_SERVER_TIMEOUT,required"`
-	SupervisorPlayerMonUnreachableTimeout time.Duration   `env:"SUPERVISOR_PLAYERMON_ENDPOINT_UNREACHABLE_TIMEOUT,required"`
+	SupervisorPlayerMonUnreachableTimeout time.Duration   `env:"SUPERVISOR_PLAYERMON_ENDPOINT_UNREACHABLE_TIMEOUT,required"` //nolint:lll
 	ImageS3Bucket                         string          `env:"IMAGE_S3_BUCKET,required"`
 	ImageS3Region                         string          `env:"IMAGE_S3_REGION"`
 	ImageS3Endpoint                       string          `env:"IMAGE_S3_ENDPOINT"`

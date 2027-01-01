@@ -7,7 +7,10 @@ import (
 	"github.com/spacechunks/control-plane/internal/service/server/endpoint/v1alpha1/codec"
 )
 
-func (s Handler) ListFlavors(ctx context.Context, req serverv1alpha1.ListFlavorsRequestObject) (serverv1alpha1.ListFlavorsResponseObject, error) {
+func (s Handler) ListFlavors(
+	ctx context.Context,
+	req serverv1alpha1.ListFlavorsRequestObject,
+) (serverv1alpha1.ListFlavorsResponseObject, error) {
 	flavors, err := s.flavorService.ListFlavors(ctx)
 	if err != nil {
 		return nil, err
@@ -23,7 +26,10 @@ func (s Handler) ListFlavors(ctx context.Context, req serverv1alpha1.ListFlavors
 	}, nil
 }
 
-func (s Handler) GetFlavors(ctx context.Context, req serverv1alpha1.GetFlavorsRequestObject) (serverv1alpha1.GetFlavorsResponseObject, error) {
+func (s Handler) GetFlavors(
+	ctx context.Context,
+	req serverv1alpha1.GetFlavorsRequestObject,
+) (serverv1alpha1.GetFlavorsResponseObject, error) {
 	f, err := s.flavorService.FlavorByID(ctx, req.Id.String())
 	if err != nil {
 		return nil, err

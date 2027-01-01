@@ -49,7 +49,12 @@ func TestCreateMinigameServer(t *testing.T) {
 	jobCfg := queue.JobInsertConfig{
 		InsertOpts: nil,
 		Args:       nil,
-		Fn: func(ctx context.Context, tx pgx.Tx, args river.JobArgs, opts *river.InsertOpts) (*rivertype.JobInsertResult, error) {
+		Fn: func(
+			ctx context.Context,
+			tx pgx.Tx,
+			args river.JobArgs,
+			opts *river.InsertOpts,
+		) (*rivertype.JobInsertResult, error) {
 			called = true
 			return nil, nil
 		},
@@ -162,7 +167,12 @@ func TestUpdateMinigameServer(t *testing.T) {
 			jobCfg := queue.JobInsertConfig{
 				InsertOpts: nil,
 				Args:       nil,
-				Fn: func(ctx context.Context, tx pgx.Tx, args river.JobArgs, opts *river.InsertOpts) (*rivertype.JobInsertResult, error) {
+				Fn: func(
+					ctx context.Context,
+					tx pgx.Tx,
+					args river.JobArgs,
+					opts *river.InsertOpts,
+				) (*rivertype.JobInsertResult, error) {
 					called = true
 					return nil, nil
 				},

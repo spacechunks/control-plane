@@ -10,11 +10,11 @@ import (
 var ErrTimeout = errors.New("eventually timed out")
 
 // Run calls fn repeatedly, waiting interval between attempts, until
-// fn returns nil or timeout elapses. fn receives a context that is cancelled
+// fn returns nil or timeout elapses. fn receives a context that is canceled
 // when the timeout is reached, so long-running attempts can stop early.
 //
 // On timeout it returns an error wrapping both ErrTimeout and the last error
-// returned by fn. If the parent ctx is cancelled first, ctx.Err() is wrapped.
+// returned by fn. If the parent ctx is canceled first, ctx.Err() is wrapped.
 func Run(
 	ctx context.Context,
 	timeout time.Duration,

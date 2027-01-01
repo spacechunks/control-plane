@@ -87,7 +87,7 @@ func New(t *testing.T) *pgxpool.Pool {
 
 	_, err = admin.Exec(ctx, "CREATE DATABASE "+ident)
 	var pgErr *pgconn.PgError
-	if err != nil && !(errors.As(err, &pgErr) && pgErr.Code == "42P04") { // duplicate_database
+	if err != nil && (!errors.As(err, &pgErr) || pgErr.Code != "42P04") { // duplicate_database
 		t.Fatalf("checking database: %v", err)
 	}
 

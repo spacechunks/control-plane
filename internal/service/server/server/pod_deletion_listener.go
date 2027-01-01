@@ -31,7 +31,7 @@ func NewPodDeletionListener(
 	}
 }
 
-func (l PodDeletionListener) Start(ctx context.Context) error {
+func (l *PodDeletionListener) Start(ctx context.Context) error {
 	informers := make([]*kube.Informer, 0, len(l.clusterSet))
 
 	for clusterName, set := range l.clusterSet {
@@ -54,16 +54,18 @@ func (l PodDeletionListener) Start(ctx context.Context) error {
 		}
 	}
 
+	l.informers = informers
+
 	return nil
 }
 
-func (l PodDeletionListener) Stop() {
+func (l *PodDeletionListener) Stop() {
 	for _, i := range l.informers {
 		i.Stop()
 	}
 }
 
-func (l PodDeletionListener) podDeleteHandler(clusterName string, pod *corev1.Pod) {
+func (l *PodDeletionListener) podDeleteHandler(clusterName string, pod *corev1.Pod) {
 	ctx := context.Background()
 
 	id, ok := pod.Labels["server.chunks.cloud/minigame-server-id"]

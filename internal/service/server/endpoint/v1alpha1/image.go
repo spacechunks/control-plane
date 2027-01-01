@@ -16,7 +16,10 @@ import (
 	"github.com/spacechunks/control-plane/internal/service/server/image"
 )
 
-func (s Handler) ListImages(ctx context.Context, req serverv1alpha1.ListImagesRequestObject) (serverv1alpha1.ListImagesResponseObject, error) {
+func (s Handler) ListImages(
+	ctx context.Context,
+	req serverv1alpha1.ListImagesRequestObject,
+) (serverv1alpha1.ListImagesResponseObject, error) {
 	imgs, err := s.imageService.ListImages(ctx)
 	if err != nil {
 		return nil, err
@@ -30,10 +33,12 @@ func (s Handler) ListImages(ctx context.Context, req serverv1alpha1.ListImagesRe
 	return serverv1alpha1.ListImages200JSONResponse{
 		Images: ret,
 	}, nil
-
 }
 
-func (s Handler) CreateImage(ctx context.Context, req serverv1alpha1.CreateImageRequestObject) (serverv1alpha1.CreateImageResponseObject, error) {
+func (s Handler) CreateImage(
+	ctx context.Context,
+	req serverv1alpha1.CreateImageRequestObject,
+) (serverv1alpha1.CreateImageResponseObject, error) {
 	args := image.CreateImageArgs{
 		Name:   req.Body.Name,
 		Labels: ptr.Deref(req.Body.Labels),
@@ -49,7 +54,10 @@ func (s Handler) CreateImage(ctx context.Context, req serverv1alpha1.CreateImage
 	}, nil
 }
 
-func (s Handler) DeleteImage(ctx context.Context, req serverv1alpha1.DeleteImageRequestObject) (serverv1alpha1.DeleteImageResponseObject, error) {
+func (s Handler) DeleteImage(
+	ctx context.Context,
+	req serverv1alpha1.DeleteImageRequestObject,
+) (serverv1alpha1.DeleteImageResponseObject, error) {
 	img, err := s.imageService.DeleteImage(ctx, req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("delete image: %w", err)
@@ -64,7 +72,10 @@ func (s Handler) DeleteImage(ctx context.Context, req serverv1alpha1.DeleteImage
 	}, nil
 }
 
-func (s Handler) GetImage(ctx context.Context, req serverv1alpha1.GetImageRequestObject) (serverv1alpha1.GetImageResponseObject, error) {
+func (s Handler) GetImage(
+	ctx context.Context,
+	req serverv1alpha1.GetImageRequestObject,
+) (serverv1alpha1.GetImageResponseObject, error) {
 	img, err := s.imageService.ImageByID(ctx, req.Id)
 	if err != nil {
 		return nil, err
@@ -75,7 +86,10 @@ func (s Handler) GetImage(ctx context.Context, req serverv1alpha1.GetImageReques
 	}, nil
 }
 
-func (s Handler) UploadImage(ctx context.Context, req serverv1alpha1.UploadImageRequestObject) (serverv1alpha1.UploadImageResponseObject, error) {
+func (s Handler) UploadImage(
+	ctx context.Context,
+	req serverv1alpha1.UploadImageRequestObject,
+) (serverv1alpha1.UploadImageResponseObject, error) {
 	img, err := s.imageService.ImageByID(ctx, req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("by id: %w", err)

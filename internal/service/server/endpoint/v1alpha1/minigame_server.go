@@ -11,7 +11,10 @@ import (
 	"github.com/spacechunks/control-plane/internal/service/server/server"
 )
 
-func (s Handler) ListMinigameServers(ctx context.Context, req serverv1alpha1.ListMinigameServersRequestObject) (serverv1alpha1.ListMinigameServersResponseObject, error) {
+func (s Handler) ListMinigameServers(
+	ctx context.Context,
+	req serverv1alpha1.ListMinigameServersRequestObject,
+) (serverv1alpha1.ListMinigameServersResponseObject, error) {
 	//TODO implement me
 	panic("implement me")
 }
@@ -41,7 +44,10 @@ func (s Handler) CreateMinigameServer(
 	}, nil
 }
 
-func (s Handler) DeleteMinigameServer(ctx context.Context, req serverv1alpha1.DeleteMinigameServerRequestObject) (serverv1alpha1.DeleteMinigameServerResponseObject, error) {
+func (s Handler) DeleteMinigameServer(
+	ctx context.Context,
+	req serverv1alpha1.DeleteMinigameServerRequestObject,
+) (serverv1alpha1.DeleteMinigameServerResponseObject, error) {
 	serv, err := s.serverService.DeleteMinigameServer(ctx, req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("minigame server: %w", err)
@@ -56,7 +62,10 @@ func (s Handler) DeleteMinigameServer(ctx context.Context, req serverv1alpha1.De
 	}, nil
 }
 
-func (s Handler) GetMinigameServer(ctx context.Context, req serverv1alpha1.GetMinigameServerRequestObject) (serverv1alpha1.GetMinigameServerResponseObject, error) {
+func (s Handler) GetMinigameServer(
+	ctx context.Context,
+	req serverv1alpha1.GetMinigameServerRequestObject,
+) (serverv1alpha1.GetMinigameServerResponseObject, error) {
 	serv, err := s.serverService.MinigameServerByID(ctx, req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("by id: %w", err)
