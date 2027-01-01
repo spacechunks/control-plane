@@ -1,10 +1,19 @@
 components:
   schemas:
+    GetFlavorResponse:
+      type: object
+      required:
+        - flavor
+      properties:
+        flavor:
+          $ref: '#/components/schemas/Flavor'
+
     FlavorArch:
       type: string
       enum:
         - arm64
         - amd64
+
     Flavor:
       type: object
       required:

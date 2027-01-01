@@ -42,7 +42,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Flavor'
+                $ref: '#/components/schemas/GetFlavorResponse'
         '404':
           $ref: '#/components/responses/NotFoundError'
   /server/v1alpha1/minigame-servers:
@@ -259,6 +259,13 @@ components:
           description: Machine-readable error type, e.g. "validation_error".
         message:
           type: string
+    GetFlavorResponse:
+      type: object
+      required:
+        - flavor
+      properties:
+        flavor:
+          $ref: '#/components/schemas/Flavor'
     FlavorArch:
       type: string
       enum:

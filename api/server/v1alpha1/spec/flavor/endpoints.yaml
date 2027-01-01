@@ -37,6 +37,6 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Flavor'
+                $ref: '#/components/schemas/GetFlavorResponse'
         '404':
           $ref: '#/components/responses/NotFoundError'
