@@ -7,6 +7,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"uuid"
 
 	serverv1alpha1 "github.com/spacechunks/control-plane/api/server/v1alpha1"
 	apierr "github.com/spacechunks/control-plane/internal/error"
@@ -49,8 +50,18 @@ func (s Handler) CreateImage(ctx context.Context, req serverv1alpha1.CreateImage
 }
 
 func (s Handler) DeleteImage(ctx context.Context, req serverv1alpha1.DeleteImageRequestObject) (serverv1alpha1.DeleteImageResponseObject, error) {
-	//TODO implement me
-	panic("implement me")
+	img, err := s.imageService.DeleteImage(ctx, req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("delete image: %w", err)
+	}
+
+	return serverv1alpha1.DeleteImage202JSONResponse{
+		Job: serverv1alpha1.Job{
+			Id:         uuid.NewV7().String(),
+			ResourceId: img.ID,
+			State:      serverv1alpha1.JobStateRunning,
+		},
+	}, nil
 }
 
 func (s Handler) GetImage(ctx context.Context, req serverv1alpha1.GetImageRequestObject) (serverv1alpha1.GetImageResponseObject, error) {
@@ -86,7 +97,13 @@ func (s Handler) UploadImage(ctx context.Context, req serverv1alpha1.UploadImage
 		return nil, fmt.Errorf("save: %w", err)
 	}
 
-	return serverv1alpha1.UploadImage201Response{}, nil
+	return serverv1alpha1.UploadImage202JSONResponse{
+		Job: serverv1alpha1.Job{
+			Id:         uuid.NewV7().String(),
+			ResourceId: img.ID,
+			State:      serverv1alpha1.JobStateRunning,
+		},
+	}, nil
 }
 
 func nextFilePart(req serverv1alpha1.UploadImageRequestObject) (*multipart.Part, error) {

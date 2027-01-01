@@ -23,3 +23,11 @@ type PushImage struct {
 func (PushImage) Kind() string {
 	return "push_image"
 }
+
+type DeleteImage struct {
+	ImageID string `json:"image_id"`
+}
+
+func (DeleteImage) Kind() string {
+	return "delete_image"
+}

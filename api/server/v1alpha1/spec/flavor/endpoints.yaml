@@ -4,7 +4,7 @@ paths:
       operationId: list_flavors
       summary: List flavors
       tags:
-        - flavors
+        - Flavors
       responses:
         '200':
           description: OK
@@ -30,7 +30,7 @@ paths:
       operationId: get_flavors
       summary: Get a flavor
       tags:
-        - flavors
+        - Flavors
       responses:
         '200':
           description: OK
