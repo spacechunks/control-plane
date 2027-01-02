@@ -96,7 +96,7 @@ func (w DeleteMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 
 	var (
 		labels = map[string]string{
-			"server.chunks.cloud/minigame-server-id": serv.ID,
+			"chunks.cloud/resource-id": serv.ID,
 		}
 	)
 
