@@ -143,8 +143,12 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 
 	var (
 		labels = map[string]string{
-			"server.chunks.cloud/minigame-server-id": serv.ID,
-			"app.kubernetes.io/managed-by":           "chunks.cloud",
+			// these are needed to correlate logs with api resources and projects in our log pipeline
+			"chunks.cloud/project-id":  "01a2d698-2692-73f0-a2b7-d5a3bf7bfa7c", // PLACEHOLDER
+			"chunks.cloud/resource-id": serv.ID,
+			"chunks.cloud/ingest-logs": "true",
+
+			"app.kubernetes.io/managed-by": "chunks.cloud",
 		}
 		jobArgs = riverJob.Args
 	)
