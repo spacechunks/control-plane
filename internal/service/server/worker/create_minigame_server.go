@@ -150,7 +150,6 @@ func (w CreateMinigameServerWorker) doWork(ctx context.Context, riverJob *river.
 
 			"app.kubernetes.io/managed-by": "chunks.cloud",
 		}
-		jobArgs = riverJob.Args
 	)
 
 	clientset, ok := w.clusterSet[serv.Cluster.Name]
